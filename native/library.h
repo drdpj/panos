@@ -42,7 +42,8 @@ uint32_t output_real(uint64_t bits, char format, int32_t precision, char *text);
     X(exit)                                                                                        \
     X(fclose)                                                                                      \
     X(fflush)                                                                                      \
-    X(fgetc) X(fgets) X(filbuf) X(flsbuf) X(fopen) X(fprintf) X(fputs) X(fread) X(free) X(freopen) \
+    X(fgetc)                                                                                       \
+    X(fgets) X(filbuf) X(flsbuf) X(fopen) X(fprintf) X(fputs) X(fread) X(free) X(freopen)          \
         X(fscanf) X(fseek) X(ftell) X(fwrite) X(getenv) X(gets) X(getw) X(index) X(malloc)         \
             X(monitor) X(perror) X(printf) X(fputc) X(puts) X(putw) X(rand) X(realloc) X(rewind)   \
                 X(rindex) X(scanf) X(setbuf) X(sprintf) X(srand) X(sscanf) X(strcat) X(strcmp)     \
@@ -56,8 +57,9 @@ uint32_t output_real(uint64_t bits, char format, int32_t precision, char *text);
     X(atan2)                                                                                       \
     X(atof)                                                                                        \
     X(cos)                                                                                         \
-    X(cosh) X(exp) X(fabs) X(frexp) X(hypot) X(ldexp) X(log) X(log10) X(modf) X(pow) X(sin)        \
-        X(sinh) X(sqrt) X(tan) X(tanh)
+    X(cosh)                                                                                        \
+    X(exp) X(fabs) X(frexp) X(hypot) X(ldexp) X(log) X(log10) X(modf) X(pow) X(sin) X(sinh)        \
+        X(sqrt) X(tan) X(tanh)
 
 #define DECLARE_WORD(name) uint32_t lib_##name(const uint32_t *arguments);
 #define DECLARE_REAL(name) double lib_##name(const uint32_t *arguments);
