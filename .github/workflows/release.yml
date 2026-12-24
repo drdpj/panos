@@ -1,0 +1,45 @@
+# Publishes a release for a tag such as v1.0. It builds and tests nothing: it takes the files that
+# build.yml made and tested for the same commit. If that is still going on, it waits.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    name: Publish what was tested
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Find the tests of this commit
+        run: |
+          for try in $(seq 10); do
+            run=$(gh run list --workflow build.yml --commit "$GITHUB_SHA" --event push --limit 1 \
+              --json databaseId --jq '.[0].databaseId // empty')
+            [ -n "$run" ] && break
+            sleep 15
+          done
+          if [ -z "$run" ]; then
+            echo "::error::This commit wasn't built. Push it to main before the tag."
+            exit 1
+          fi
+          echo "run=$run" >> "$GITHUB_ENV"
+      - name: Wait until they have passed
+        run: |
+          gh run watch "$run" --interval 20 > /dev/null || true
+          [ "$(gh run view "$run" --json conclusion --jq .conclusion)" = success ]
+      - name: Publish their files
+        run: |
+          gh run download "$run" --name release
+          sha256sum *.zip | tee SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" *.zip SHA256SUMS.txt --verify-tag \
+            --title "Panos 1.40 in C, $GITHUB_REF_NAME" --generate-notes \
+            --notes "Start with the [quick start guide](https://github.com/$GH_REPO/blob/$GITHUB_REF_NAME/QUICKSTART.md): \`panos-x86.zip\` is for an emulator on any computer, and \`panos-raspberry-pi.zip\` is for the memory card of a Raspberry Pi 1, Zero, 2 or 3. The Pi version has only been tried in QEMU."

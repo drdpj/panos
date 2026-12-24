@@ -1,12 +1,12 @@
 /* Hard discs, on the PC's two IDE controllers. The processor moves the data itself, a word at a
    time, and waits for the disc without interrupts. That is slow, but every PC and emulator with
    such a controller can do it. */
+#include "../disc/blocks.h"
 #include "pc.h"
 
 enum {
-    PC_SECTOR = 512,
+    PC_SECTOR = BLOCK_SIZE,
     PC_SECTOR_WORDS = PC_SECTOR / 2,
-    SECTORS_IN_PC_SECTOR = PC_SECTOR / SECTOR_SIZE,
     LONGEST_WAIT = 500,     /* hundredths of a second */
     LARGEST_TRANSFER = 256, /* PC sectors in one command */
 };
@@ -44,7 +44,7 @@ enum {
 };
 
 struct drive {
-    struct block_device device; /* first, so that a pointer to one is a pointer to the other */
+    struct blocks blocks; /* first, so that a pointer to one is a pointer to the other */
     uint16_t port;
     uint8_t select; /* the bits that choose this drive and not the other */
 };
@@ -129,8 +129,10 @@ static void out_sector(const struct drive *drive, const uint8_t *from)
 }
 
 /* Reads PC sectors. */
-static bool read_pc(const struct drive *drive, uint32_t sector, uint32_t count, uint8_t *to)
+static bool read_pc(struct blocks *blocks, uint32_t sector, uint32_t count, uint8_t *to)
 {
+    const struct drive *drive = (const struct drive *)blocks;
+
     while (count != 0) {
         uint32_t now = count < LARGEST_TRANSFER ? count : LARGEST_TRANSFER;
 
@@ -151,9 +153,10 @@ static bool read_pc(const struct drive *drive, uint32_t sector, uint32_t count, 
 }
 
 /* Writes PC sectors, and waits until they are really on the disc. */
-static bool write_pc(const struct drive *drive, uint32_t sector, uint32_t count,
-                     const uint8_t *from)
+static bool write_pc(struct blocks *blocks, uint32_t sector, uint32_t count, const uint8_t *from)
 {
+    const struct drive *drive = (const struct drive *)blocks;
+
     while (count != 0) {
         uint32_t now = count < LARGEST_TRANSFER ? count : LARGEST_TRANSFER;
 
@@ -175,83 +178,6 @@ static bool write_pc(const struct drive *drive, uint32_t sector, uint32_t count,
     }
     outb(port_of(drive, COMMAND), FLUSH);
     return wait_for(drive, 0);
-}
-
-/* ---- Sectors of 256 bytes, two in each PC sector ---- */
-
-static bool in_range(const struct block_device *device, uint32_t sector, uint32_t count)
-{
-    return sector <= device->sector_count && count <= device->sector_count - sector;
-}
-
-static bool read_sectors(struct block_device *device, uint32_t sector, uint32_t count, void *to)
-{
-    const struct drive *drive = (const struct drive *)device;
-    uint8_t *bytes = to;
-    uint8_t pair[PC_SECTOR];
-
-    if (!in_range(device, sector, count)) {
-        return false;
-    }
-    while (count != 0) {
-        if (sector % SECTORS_IN_PC_SECTOR == 0 && count >= SECTORS_IN_PC_SECTOR) {
-            uint32_t whole = count / SECTORS_IN_PC_SECTOR;
-
-            if (!read_pc(drive, sector / SECTORS_IN_PC_SECTOR, whole, bytes)) {
-                return false;
-            }
-            bytes += whole * PC_SECTOR;
-            sector += whole * SECTORS_IN_PC_SECTOR;
-            count -= whole * SECTORS_IN_PC_SECTOR;
-        } else {
-            if (!read_pc(drive, sector / SECTORS_IN_PC_SECTOR, 1, pair)) {
-                return false;
-            }
-            bytes_copy(bytes, pair + (sector % SECTORS_IN_PC_SECTOR * SECTOR_SIZE), SECTOR_SIZE);
-            bytes += SECTOR_SIZE;
-            sector++;
-            count--;
-        }
-    }
-    return true;
-}
-
-static bool write_sectors(struct block_device *device, uint32_t sector, uint32_t count,
-                          const void *from)
-{
-    const struct drive *drive = (const struct drive *)device;
-    const uint8_t *bytes = from;
-    uint8_t pair[PC_SECTOR];
-
-    if (!in_range(device, sector, count)) {
-        return false;
-    }
-    while (count != 0) {
-        uint32_t pc_sector = sector / SECTORS_IN_PC_SECTOR;
-
-        if (sector % SECTORS_IN_PC_SECTOR == 0 && count >= SECTORS_IN_PC_SECTOR) {
-            uint32_t whole = count / SECTORS_IN_PC_SECTOR;
-
-            if (!write_pc(drive, pc_sector, whole, bytes)) {
-                return false;
-            }
-            bytes += whole * PC_SECTOR;
-            sector += whole * SECTORS_IN_PC_SECTOR;
-            count -= whole * SECTORS_IN_PC_SECTOR;
-        } else {
-            if (!read_pc(drive, pc_sector, 1, pair)) {
-                return false;
-            }
-            bytes_copy(pair + (sector % SECTORS_IN_PC_SECTOR * SECTOR_SIZE), bytes, SECTOR_SIZE);
-            if (!write_pc(drive, pc_sector, 1, pair)) {
-                return false;
-            }
-            bytes += SECTOR_SIZE;
-            sector++;
-            count--;
-        }
-    }
-    return true;
 }
 
 /* ---- Finding the drives ---- */
@@ -284,9 +210,9 @@ static bool identify(struct drive *drive)
     }
 
     uint32_t pc_sectors = bytes_get(answer + (2 * IDENTIFY_SECTORS), 4);
-    drive->device.sector_count = pc_sectors * SECTORS_IN_PC_SECTOR;
-    drive->device.read = read_sectors;
-    drive->device.write = write_sectors;
+    drive->blocks.read = read_pc;
+    drive->blocks.write = write_pc;
+    blocks_start(&drive->blocks, pc_sectors);
     return pc_sectors != 0;
 }
 
@@ -301,5 +227,5 @@ struct block_device *hardware_find_disc(uint32_t number)
     drive->port = ports[number / 2];
     drive->select = number % 2 != 0 ? 0xF0 : 0xE0;
     outb(control_ports[number / 2], NO_INTERRUPTS);
-    return identify(drive) ? &drive->device : 0;
+    return identify(drive) ? &drive->blocks.device : 0;
 }

@@ -2,14 +2,15 @@
 
 usage: keys_ports.py KERNEL OUTPUT_FOLDER
 
-QEMU's parallel port writes to a file, and its second serial port is a socket, with this program at the other end.
+QEMU's parallel port writes to a file, and its second serial port is a socket, with this program at the other end. A
+Raspberry Pi has no parallel port.
 """
 
 import pathlib
 import socket
 import sys
 
-from typist import Typist
+from typist import PI, Typist
 
 kernel, folder = sys.argv[1], pathlib.Path(sys.argv[2]).resolve()
 printed = folder / 'printed.bin'
@@ -17,7 +18,8 @@ printed.unlink(missing_ok=True)
 listener = socket.create_server(('127.0.0.1', 0))
 serial = f'tcp:127.0.0.1:{listener.getsockname()[1]}'
 
-with Typist(kernel, options=['-serial', serial, '-parallel', f'file:{printed.as_posix()}']) as t:
+options = ['-serial', serial] + ([] if PI else ['-parallel', f'file:{printed.as_posix()}'])
+with Typist(kernel, options=options) as t:
     wait, last = t.wait, t.last
     line, _ = listener.accept()
     line.settimeout(0.05)
@@ -40,7 +42,7 @@ with Typist(kernel, options=['-serial', serial, '-parallel', f'file:{printed.as_
     # The program that copies a file sets its date too, and a printer has none.
     t.type('save store:a to~tthe printer\ncopy store:a lp:\n')
     wait('the error', last('IO: Illegal operation  16_F0303E05', '->'))
-    wait('printed', lambda: printed.read_bytes() == b'to~tthe printer')
+    wait('printed', lambda: PI or printed.read_bytes() == b'to~tthe printer')
     t.type('append rs423: hello\n')
     wait('sent', has_sent(b'hello\n'))
     t.type('type rs423:\n')

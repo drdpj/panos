@@ -1,5 +1,6 @@
 /* Running programs in 32016 code: starting and ending them, and calling their procedures. */
 #include "running.h"
+#include "../panos/way_out.h"
 #include "running_private.h"
 
 enum {
@@ -14,8 +15,8 @@ void (*running_serve_events)(struct environment *place);
 
 /* What is kept while a program of any kind runs another. */
 struct running {
-    void *way_out[5]; /* for the compiler's own setjmp */
-    bool active;      /* it is in 32016 code */
+    way_out_t way_out;
+    bool active; /* it is in 32016 code */
     enum running_level level;
 };
 
@@ -67,7 +68,7 @@ result_t running_protect(result_t (*procedure)(const void *argument), const void
 
     current.active = false;
     current.level = LEVEL_PROGRAM;
-    if (__builtin_setjmp(current.way_out) == 0) {
+    if (WAY_OUT_SET(current.way_out) == 0) {
         result = procedure(argument);
     } else {
         result = ending;
@@ -81,7 +82,7 @@ result_t running_protect(result_t (*procedure)(const void *argument), const void
 void running_end(result_t error)
 {
     ending = error;
-    __builtin_longjmp(current.way_out, 1);
+    WAY_OUT_TAKE(current.way_out);
 }
 
 /* ---- Obeying instructions ---- */

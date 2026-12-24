@@ -1,10 +1,11 @@
 """Compiles C files, several at once, for build.sh.   usage: compile.py FOLDER FLAGS FILES...
 
 FLAGS is one argument. A file isn't compiled again unless it, a header that it uses, the flags or this script has
-changed. The compiler lists the headers in a file beside the object, and the flags are kept in another.
+changed. CC says which compiler, if it isn't gcc. The compiler lists the headers in a file beside the object, and the flags are kept in another.
 """
 
 import concurrent.futures
+import os
 import pathlib
 import subprocess
 import sys
@@ -46,7 +47,16 @@ def is_current(command, thing):
 def compile_one(folder, flags, source):
     """Returns whether it worked. The compiler writes its own messages."""
     thing = folder / f'{source.name}.o'
-    command = ['gcc', *flags, *renaming(source), '-MMD', '-MF', f'{thing}.d', '-c', str(source)]
+    command = [
+        os.environ.get('CC', 'gcc'),
+        *flags,
+        *renaming(source),
+        '-MMD',
+        '-MF',
+        f'{thing}.d',
+        '-c',
+        str(source),
+    ]
     command += ['-o', str(thing)]
     if is_current(command, thing):
         return True

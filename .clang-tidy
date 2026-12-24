@@ -13,7 +13,7 @@ Checks: >
   -readability-implicit-bool-conversion,-bugprone-signed-bitwise,
   -misc-include-cleaner,-performance-no-int-to-ptr
 WarningsAsErrors: '*'
-HeaderFilterRegex: '(panos|disc|x86|tests)[/\\][a-z_]*\.h$'
+HeaderFilterRegex: '(panos|disc|x86|pi|tests)[/\\][a-z_]*\.h$'
 CheckOptions:
   readability-function-cognitive-complexity.Threshold: 25
   readability-function-size.LineThreshold: 45

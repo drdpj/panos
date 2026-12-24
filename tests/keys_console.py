@@ -8,7 +8,7 @@ import re
 import sys
 import time
 
-from typist import Typist
+from typist import FAULT, PI, Typist
 
 kernel, folder = sys.argv[1], pathlib.Path(sys.argv[2]).resolve()
 
@@ -16,6 +16,8 @@ with Typist(kernel) as t:
     ask, press, type_, cells, rows = t.ask, t.press, t.type, t.cells, t.rows
     wait, last, last_matches, clear, cursor = t.wait, t.last, t.last_matches, t.clear, t.cursor
     wait('the prompt', last('->'), 20)
+    if PI:
+        type_('clock 23 dec 26 12:34:00\n')
     type_('1986\n')
     wait('a number', last('-> 1986', '1986  16_7C2  2_11111000010', '->'))
     type_('16_7cX\b2\n')
@@ -240,11 +242,11 @@ with Typist(kernel) as t:
     wait(
         'an exception of the processor',
         last_matches(
-            r'\*\*\* Exception: Divide by zero trap',
+            rf'\*\*\* Exception: {FAULT} trap',
             r'\*\*\* Detecting facility: 32000',
             r'Registers \(in hexadecimal\):',
             r' +PC:  [0-9A-F]{8} +MOD:     0100 +SP:  [0-9A-F]{8} +FP:  [0-9A-F]{8}',
-            r' +R0:  00000001 .*',
+            ' +R0:  .*' if PI else ' +R0:  00000001 .*',
             ' +R4:  .*',
             ' +PSR: P=0 .*',
             ' +F0:  00000000 .*',
@@ -296,7 +298,10 @@ with Typist(kernel) as t:
     type_('vdu 7\n')
     wait(
         'the bell stops',
-        lambda: int(re.search(r'= (0x[0-9a-f]+)', ask('i /b 0x61'))[1], 16) & 3 == 0,
+        # QEMU's Raspberry Pi has no sound, so there this only sees that the kernel goes on.
+        last('->')
+        if PI
+        else lambda: int(re.search(r'= (0x[0-9a-f]+)', ask('i /b 0x61'))[1], 16) & 3 == 0,
     )
     clear()
     type_('set who Panos\necho <who> is "<who>"\necho <nobody>\n')

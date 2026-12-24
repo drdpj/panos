@@ -1,5 +1,6 @@
 /* Runs the recorded sessions of calls, and compares what the C does with what Acorn's code did.
    calls.h explains the recordings. */
+#include "../panos/way_out.h"
 #include "calls.h"
 #include "script.h"
 
@@ -12,9 +13,8 @@ static uint32_t written;
 static uint32_t result;
 static uint32_t signal_arguments;
 
-/* A call can end without returning. Then it goes back to make_call from here. The compiler's own
-   setjmp needs no C library. */
-static void *way_out[5];
+/* A call can end without returning. Then it goes back to make_call from here. */
+static way_out_t way_out;
 static enum ending ending;
 
 /* ---- The script ---- */
@@ -22,7 +22,7 @@ static enum ending ending;
 static void leave(enum ending how)
 {
     ending = how;
-    __builtin_longjmp(way_out, 1);
+    WAY_OUT_TAKE(way_out);
 }
 
 void calls_write(uint8_t c)
@@ -73,17 +73,17 @@ void calls_leave(void)
 }
 
 /* A program that is run by another part of Panos ends there, and the call goes on. */
-static void **inner_way_out;
+static way_out_t *inner_way_out;
 static result_t inner_ending;
 
 result_t calls_run_protected(result_t (*procedure)(const void *argument), const void *argument)
 {
-    void **const outer = inner_way_out;
-    void *here[5];
+    way_out_t *const outer = inner_way_out;
+    way_out_t here;
     result_t inner_result;
 
-    inner_way_out = here;
-    if (__builtin_setjmp(here) == 0) {
+    inner_way_out = &here;
+    if (WAY_OUT_SET(here) == 0) {
         inner_result = procedure(argument);
     } else {
         inner_result = inner_ending;
@@ -96,7 +96,7 @@ void calls_end(result_t error)
 {
     if (inner_way_out) {
         inner_ending = error;
-        __builtin_longjmp(inner_way_out, 1);
+        WAY_OUT_TAKE(*inner_way_out);
     }
     result = (uint32_t)error;
     leave(ENDED);
@@ -200,9 +200,9 @@ static void make_call(void)
 {
     inner_way_out = 0;
     ending = RETURNED;
-    if (__builtin_setjmp(way_out) == 0 && !calls_string(call, &result) &&
-        !calls_store(call, &result) && !calls_error(call, &result) && !calls_time(call, &result) &&
-        !calls_io(call, &result) && !calls_file(call, &result) && !calls_handler(call, &result) &&
+    if (WAY_OUT_SET(way_out) == 0 && !calls_string(call, &result) && !calls_store(call, &result) &&
+        !calls_error(call, &result) && !calls_time(call, &result) && !calls_io(call, &result) &&
+        !calls_file(call, &result) && !calls_handler(call, &result) &&
         !calls_decode(call, &result) && !calls_program(call, &result) &&
         !calls_command(call, &result) && !calls_store_device(call, &result) &&
         !calls_loader(call, &result) && !calls_ports(call)) {

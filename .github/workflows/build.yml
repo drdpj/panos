@@ -1,0 +1,85 @@
+# Builds everything once, and then tests those same files in several jobs. If all is well, release.yml
+# can publish them without doing any of it again.
+name: Build and test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: pipx install clang-format==23.1.8 && pipx install clang-tidy==23.1.8 && pipx install ruff==0.17.8
+      - run: sh lint.sh --check
+
+  build:
+    name: Build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -qy clang lld llvm
+      - name: Build for x86
+        run: sh build.sh out/x86 build
+      - name: Build for the Raspberry Pi
+        run: sh build_pi.sh out/pi
+      - name: Run the quick tests
+        run: out/x86/host_tests
+      - name: Pack the files to test and to release
+        run: |
+          sh release/package.sh out/x86 out/pi out/release
+          tar -czf built.tar.gz --exclude='*.o' --exclude='*.d' --exclude='*.command' --exclude=release out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: built
+          path: built.tar.gz
+          compression-level: 0
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: out/release/*.zip
+          compression-level: 0
+
+  test-x86:
+    name: Test on x86
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: built
+      - run: tar -xzf built.tar.gz
+      - run: sudo apt-get update -q && sudo apt-get install -qy qemu-system-x86
+      - run: sh test.sh out/x86
+
+  test-pi:
+    name: Test on ${{ matrix.machine }}
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [raspi0, raspi2b, raspi3b]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: built
+      - run: tar -xzf built.tar.gz
+      - run: sudo apt-get update -q && sudo apt-get install -qy qemu-system-arm
+      - run: sh test_pi.sh out/pi ${{ matrix.machine }}

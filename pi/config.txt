@@ -1,0 +1,10 @@
+# For the Raspberry Pi's own program, which starts Panos.
+disable_overscan=1
+gpu_mem=64
+# Keeps the clock of the serial ports steady.
+enable_uart=1
+
+# A Pi 3 and a Pi Zero 2 run kernel8.img, which is AArch64. For the 32-bit one, make this 0.
+[pi3]
+arm_64bit=1
+[all]

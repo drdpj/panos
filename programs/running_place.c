@@ -95,8 +95,8 @@ void running_resume(const struct environment *place)
         cpu->sb = cpu_load(cpu, place->module);
     }
     for (uint32_t i = 0; i < 8; i++) {
-        cpu->r[i] = (valid & (KNOWN_R << i)) != 0 ? place->r[i] : cpu->r[i];
-        cpu->f[i] = (valid & (KNOWN_F << i)) != 0 ? place->f[i] : cpu->f[i];
+        cpu->r[i] = (valid & ((uint32_t)KNOWN_R << i)) != 0 ? place->r[i] : cpu->r[i];
+        cpu->f[i] = (valid & ((uint32_t)KNOWN_F << i)) != 0 ? place->f[i] : cpu->f[i];
     }
 }
 

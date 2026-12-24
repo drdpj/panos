@@ -8,7 +8,7 @@ cd "$(dirname "$0")"
 longest_file=320
 sources=$(ls panos/*.c cpu/*.c programs/*.c io/*.c system/*.c disc/*.c x86/*.c tests/*.c tests/disc/*.c tests/programs/*.c tests/screen/*.c \
     tests/real/*.c)
-written="$sources $(ls panos/*.h cpu/*.h programs/*.h io/*.h system/*.h hardware/*.h disc/*.h x86/*.h tests/*.h tests/disc/*.h | grep -v -e vectors.h -e _names.h -e error_file.h -e file_tree.h -e io_shapes.h)"
+written="$sources $(ls pi/*.c pi/*.h panos/*.h cpu/*.h programs/*.h io/*.h system/*.h hardware/*.h disc/*.h x86/*.h tests/*.h tests/disc/*.h | grep -v -e vectors.h -e _names.h -e error_file.h -e file_tree.h -e io_shapes.h)"
 
 case $1 in
 --check)
@@ -33,9 +33,19 @@ wc -l $written | awk -v longest=$longest_file \
 headers=$(gcc -print-file-name=include)
 flags="-std=c11 -Wall -Wextra -Wshadow -Wconversion -Wstrict-prototypes -Wmissing-prototypes"
 freestanding="$flags --target=i686-elf -march=i686 -ffreestanding -nostdinc -isystem $headers"
+for_pi="$flags -ffreestanding -nostdinc -isystem $headers"
 recordings=$(grep -l '_vectors.h"' tests/*.c)
 others="tests/host.c $(ls tests/disc/*.c tests/programs/*.c tests/screen/*.c tests/real/*.c) $recordings"
-export freestanding
+export freestanding for_pi
+# The Pi's files are looked at as AArch64 code, but for the one that is only for 32 bits.
+for source in pi/*.c; do
+    case $source in
+    *32.c) echo "$source --target=arm-none-eabi -mcpu=arm1176jzf-s" ;;
+    *) echo "$source --target=aarch64-none-elf -mgeneral-regs-only" ;;
+    esac
+done | xargs -P 9 -n 3 sh -c '
+        timeout 60 clang-tidy --quiet "$0" -- $for_pi "$@" 2>/dev/null ||
+            { echo "lint: $0 failed, or took more than a minute"; exit 1; }'
 for source in $sources; do
     case " $(echo $others) " in *" $source "*) ;; *) echo "$source" ;; esac
 done | xargs -P 9 -n 1 sh -c '

@@ -8,7 +8,7 @@ There is one disc, an ADFS one with nothing on it. The programs are those in the
 import pathlib
 import sys
 
-from typist import Typist
+from typist import FAULT, PI, Typist
 
 kernel, folder = sys.argv[1], pathlib.Path(sys.argv[2]).resolve()
 sys.path.insert(0, str(pathlib.Path(__file__).parent / 'disc'))
@@ -25,6 +25,8 @@ with Typist(kernel, [f'file={disc},format=raw'], words='') as t:
         wait('clear', lambda: [r for r in rows() if r] == ['->'])
 
     wait('the prompt', last('->'), 20)
+    if PI:
+        type_('clock 23 dec 26 12:34:00\n')
     clear()
     type_('.pwd\n.set who Panos\n.echo hello <who>\n.echo a~\nb "c d"\n.delete who\n.echo <who>\n')
     wait(
@@ -56,7 +58,7 @@ with Typist(kernel, [f'file={disc},format=raw'], words='') as t:
             r'\+\+\+ nosuch not found',
             r'\+\+\+ Detected by module Control',
             '-> crash',
-            r'\*\*\* Exception: Divide by zero trap',
+            rf'\*\*\* Exception: {FAULT} trap',
             r'\*\*\* Detecting facility: 32000',
             'Registers .*',
             *['.*'] * 7,

@@ -12,6 +12,11 @@ void clock_start(void);
 
 /* discs.c */
 void discs_start(void);
+
+enum {
+    MOST_DISCS = HARDWARE_MOST_DISCS + 1, /* one can be a file on another */
+};
+
 const char *discs_kind(int number);
 
 /* machine.c: remembers an error, for Machine_LastError. */

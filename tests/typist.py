@@ -1,17 +1,24 @@
-"""Types at the x86 kernel in QEMU, as at a real keyboard, and looks at its screen. keys_console.py, keys_files.py and keys_command.py
-use it.
+"""Types at the kernel in QEMU, as at a real keyboard, and looks at its screen. The programs called keys_*.py use it.
 
-QEMU's monitor presses the keys. The screen's text is read from the copy that x86/video.c keeps.
+QEMU's monitor presses the keys. The screen's text is read from the copy that x86/video.c or pi/text.c keeps.
+
+If PI is the name of one of QEMU's Raspberry Pis, such as raspi3b, the kernel is for that and not for x86. QEMU_PI can say
+where qemu-system-aarch64 is.
 """
 
 import os
+import pathlib
 import re
 import socket
 import subprocess
 import sys
 import time
 
-TEXT_COPY = 0x80000  # where x86/video.c keeps a copy of the text on the screen, and then the cursor's column and row
+PI = os.environ.get('PI')
+# What the command "crash" does. A Pi doesn't mind a division by 0, so there it is something else.
+FAULT = 'Illegal instruction' if PI else 'Divide by zero'
+# Where the kernel keeps a copy of the text on the screen, and then the cursor's column and row.
+TEXT_COPY = 0x4080000 if PI else 0x80000
 NAMES = {
     ' ': 'spc',
     '\n': 'ret',
@@ -48,6 +55,15 @@ NAMES = {
 }
 
 
+def pad(drive):
+    """Make a Pi's memory card as large as QEMU wants: a power of 2."""
+    path = pathlib.Path(re.search('file=([^,]*)', drive)[1])
+    size = path.stat().st_size
+    if size & (size - 1):
+        with path.open('r+b') as f:
+            f.truncate(1 << size.bit_length())
+
+
 class Typist:
     """Use it with "with". Its procedures can be called by themselves, as they keep nothing of their own."""
 
@@ -56,13 +72,19 @@ class Typist:
             s.bind(('127.0.0.1', 0))
             self.port = s.getsockname()[1]
         self.bad = self.checks = 0
-        qemu = os.environ.get('QEMU', 'qemu-system-i386')
-        command = [qemu, '-kernel', kernel, '-display', 'none', '-serial', 'null', '-no-reboot']
+        if PI:
+            command = [os.environ.get('QEMU_PI', 'qemu-system-aarch64'), '-M', PI]
+            command += [] if 'usb-hub,port=1' in options else ['-device', 'usb-kbd']
+        else:
+            command = [os.environ.get('QEMU', 'qemu-system-i386')]
+            command += ['-rtc', 'base=2026-12-23T12:34:56']
+        command += ['-kernel', kernel, '-display', 'none', '-serial', 'null', '-no-reboot']
         command += ['-append', words]
-        command += ['-rtc', 'base=2026-12-23T12:34:56']
         command += options
         for d in drives:
-            command += ['-drive', d.replace('\\', '/') + ',if=ide']
+            if PI:
+                pad(d)
+            command += ['-drive', d.replace('\\', '/') + (',if=sd' if PI else ',if=ide')]
         self.qemu = subprocess.Popen(
             [*command, '-monitor', f'tcp:127.0.0.1:{self.port},server,nowait']
         )

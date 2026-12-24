@@ -39,7 +39,7 @@ static bool divide(const char *argument, char *first, uint32_t size, const char 
 void command_discs(const char *argument)
 {
     (void)argument;
-    for (int i = 0; i < HARDWARE_MOST_DISCS; i++) {
+    for (int i = 0; i < MOST_DISCS; i++) {
         const char *kind = discs_kind(i);
 
         if (kind) {
