@@ -49,14 +49,16 @@ bool timer_wait(uint32_t offset, uint32_t bits, bool are_set, uint32_t microseco
     return true;
 }
 
-/* If something took so long that the next time has gone, this counts from now. */
+/* The timer only looks for the very moment. If that has gone before it is told, it would wait for
+   more than an hour. So this makes sure that it hasn't, and otherwise counts from now. */
 static void set_next(void)
 {
     next += TICK;
-    if ((int32_t)(next - timer_now()) < TICK / 10) {
-        next = timer_now() + TICK;
-    }
     pi_write(TIMER_NEXT, next);
+    while ((int32_t)(next - timer_now()) <= 0 && (pi_read(TIMER_STATUS) & TIMER_BIT) == 0) {
+        next = timer_now() + TICK;
+        pi_write(TIMER_NEXT, next);
+    }
 }
 
 void timer_interrupt(void)

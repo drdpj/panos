@@ -74,6 +74,7 @@ class Typist:
         self.bad = self.checks = 0
         if PI:
             command = [os.environ.get('QEMU_PI', 'qemu-system-aarch64'), '-M', PI]
+            command += ['-accel', 'tcg,thread=single']  # only one of its processors does anything
             command += [] if 'usb-hub,port=1' in options else ['-device', 'usb-kbd']
         else:
             command = [os.environ.get('QEMU', 'qemu-system-i386')]

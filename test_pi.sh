@@ -19,7 +19,8 @@ kernel_of() {
 run_share() {
     log=$output/$1/share$2.txt
     : > "$log"
-    "$qemu" -M "$1" -kernel "$(kernel_of "$1")" -append "tests share$2" -display none -monitor none \
+    # Panos uses one of the four processors. With a thread for each, the others would only waste time.
+    "$qemu" -M "$1" -accel tcg,thread=single -kernel "$(kernel_of "$1")" -append "tests share$2" -display none -monitor none \
         -serial "file:$log" -no-reboot &
     emulator=$!
     for second in $(seq 200); do
@@ -51,7 +52,7 @@ done
 for machine in $machines; do
     echo "$machine:"
     cat "$output/$machine"/share?.txt "$output/$machine"/keys_*.txt |
-        grep -E "failed$|FAILED|PROBLEM|^    \||Traceback|Error"
+        tr -d '\r' | grep -E "failed$|FAILED|PROBLEM|^    \||Traceback|Error"
 done
 for machine in $machines; do
     if grep -q "^PROBLEM" "$output/$machine"/*.txt; then

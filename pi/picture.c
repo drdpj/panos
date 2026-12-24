@@ -54,9 +54,7 @@ uint8_t *hardware_picture(void)
 
     if (!was_asked_for) {
         was_asked_for = true;
-        hardware_hold_interrupts(); /* one of them could ask for something too */
         picture = ask_for_picture();
-        hardware_allow_interrupts();
     }
     return picture;
 }
@@ -68,12 +66,12 @@ void hardware_set_colour(uint8_t number, uint8_t red, uint8_t green, uint8_t blu
     are_changed = true;
 }
 
-/* An interrupt calls this. By then nothing else asks the graphics chip for anything. */
+/* An interrupt calls this. If something else is being asked for, the colours wait for the next. */
 void picture_tick(void)
 {
     uint32_t words[2 + COLOURS] = {0, COLOURS};
 
-    if (!are_changed) {
+    if (!are_changed || mailbox_is_busy()) {
         return;
     }
     are_changed = false;

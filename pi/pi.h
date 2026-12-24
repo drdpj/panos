@@ -116,6 +116,8 @@ bool timer_wait(uint32_t offset, uint32_t bits, bool are_set, uint32_t microseco
 /* mailbox.c. A message is a number that says what is wanted, and some words that are replaced with
    the answer. */
 bool mailbox_ask(uint32_t what, uint32_t *words, uint32_t count);
+/* Whether something is being asked now. Then an interrupt must not ask for anything. */
+bool mailbox_is_busy(void);
 void mailbox_get_options(char *to, uint32_t size);
 void mailbox_power(uint32_t device);
 uint32_t mailbox_clock(uint32_t clock); /* in cycles a second */

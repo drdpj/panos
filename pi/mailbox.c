@@ -51,8 +51,15 @@ static bool send(const volatile uint32_t *message)
     return message[MESSAGE_RESULT] == ANSWERED;
 }
 
-/* An interrupt can call this, but only when nothing else does. picture.c sees to that. */
-bool mailbox_ask(uint32_t what, uint32_t *words, uint32_t count)
+static volatile bool is_busy;
+
+bool mailbox_is_busy(void)
+{
+    return is_busy;
+}
+
+/* Puts a question in the message, and gets the answer from it. */
+static bool ask(uint32_t what, uint32_t *words, uint32_t count)
 {
     volatile uint32_t *const message = (volatile uint32_t *)(uintptr_t)SHARED_MAILBOX;
 
@@ -75,6 +82,15 @@ bool mailbox_ask(uint32_t what, uint32_t *words, uint32_t count)
         words[i] = message[MESSAGE_WORDS + i];
     }
     return true;
+}
+
+/* An interrupt can call this if mailbox_is_busy returns false. */
+bool mailbox_ask(uint32_t what, uint32_t *words, uint32_t count)
+{
+    is_busy = true;
+    const bool is_answered = ask(what, words, count);
+    is_busy = false;
+    return is_answered;
 }
 
 /* The text in the file cmdline.txt, or what QEMU's -append has. Some of it is the Pi's own. */
