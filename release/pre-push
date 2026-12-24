@@ -1,0 +1,12 @@
+#!/bin/sh
+# Stops a push if lint.sh finds anything, as the build on GitHub would only fail.
+# To use it: git config core.hooksPath release
+
+# Git puts its own folder first in the path. On Windows gcc then finds the wrong libraries there, and
+# fails without a word.
+PATH=$(echo "$PATH" | sed 's|^[^:]*git-core:||')
+export PATH
+if ! sh "$(git rev-parse --show-toplevel)/lint.sh" --check; then
+    echo "Nothing was pushed, as lint.sh found something."
+    exit 1
+fi

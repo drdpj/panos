@@ -1,5 +1,6 @@
 # Publishes a release for a tag such as v1.0. It builds and tests nothing: it takes the files that
-# build.yml made and tested for the same commit. If that is still going on, it waits.
+# build.yml made and tested for the same commit. If the tests haven't all passed, it publishes nothing.
+# release/make_release.sh makes the tag, and only if they have.
 name: Release
 
 on:
@@ -14,28 +15,20 @@ jobs:
   release:
     name: Publish what was tested
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 10
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
-      - name: Find the tests of this commit
+      - name: Check that this commit has passed its tests
         run: |
-          for try in $(seq 10); do
-            run=$(gh run list --workflow build.yml --commit "$GITHUB_SHA" --event push --limit 1 \
-              --json databaseId --jq '.[0].databaseId // empty')
-            [ -n "$run" ] && break
-            sleep 15
-          done
+          run=$(gh run list --workflow build.yml --commit "$GITHUB_SHA" --event push --status success \
+            --limit 1 --json databaseId --jq '.[0].databaseId // empty')
           if [ -z "$run" ]; then
-            echo "::error::This commit wasn't built. Push it to main before the tag."
+            echo "::error::This commit hasn't passed its tests. Use release/make_release.sh, which looks first."
             exit 1
           fi
           echo "run=$run" >> "$GITHUB_ENV"
-      - name: Wait until they have passed
-        run: |
-          gh run watch "$run" --interval 20 > /dev/null || true
-          [ "$(gh run view "$run" --json conclusion --jq .conclusion)" = success ]
       - name: Publish their files
         run: |
           gh run download "$run" --name release

@@ -63,4 +63,6 @@ These type at a kernel in QEMU. `tests/typist.py` does the work for them.
 ## On GitHub
 
 - **`.github/workflows/build.yml`** runs on each push to `main` and each pull request. It builds everything once and makes the zip files. Then it tests those same builds in separate jobs: one for x86, and one for each of the three Pis. `lint.sh --check` is another job.
-- **`.github/workflows/release.yml`** runs for a tag that begins with `v`, such as `v1.0`. It builds and tests nothing. It takes the zip files that `build.yml` made for the same commit, waits until their tests have passed, and publishes them with their SHA-256 sums. So push the commit to `main` before the tag.
+- **`.github/workflows/release.yml`** runs for a tag that begins with `v`, such as `v1.0`. It builds and tests nothing. It publishes the zip files that `build.yml` made for the same commit, with their SHA-256 sums, and only if all the tests of that have passed.
+
+`release/make_release.sh v1.2` makes a release. It does nothing if the last commit hasn't passed its tests on GitHub. `git config core.hooksPath release` has git run `lint.sh` before each push, and stop if that finds anything.
