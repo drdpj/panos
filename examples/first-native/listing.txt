@@ -1,0 +1,60 @@
+The code in first-rif, as x86 instructions. The names on the right are put in when it is loaded.
+
+add:
+     0  push %ebp
+     1  mov %esp,%ebp
+     3  sub $0x80,%esp
+     9  push %ebx
+     a  push %esi
+     b  mov 0xc(%ebp),%ebx
+     e  mov 0x8(%ebp),%esi
+    11  mov %esi,%eax
+    13  add %ebx,%eax
+    15  jmp 0x1f
+    1a  jmp 0x1f
+    1f  lea -0x88(%ebp),%esp
+    25  pop %esi
+    26  pop %ebx
+    27  leave
+    28  ret
+
+main:
+    30  push %ebp
+    31  mov %esp,%ebp
+    33  sub $0x90,%esp
+    39  push %ebx
+    3a  push %esi
+    3b  mov $0x3,%ebx
+    40  cmp $0xa,%ebx
+    43  jge 0x81
+    49  sub $0x8,%esp
+    4f  mov %ebx,%eax
+    51  mov %eax,0x0(%esp)
+    58  mov $0x2,%eax
+    5d  mov %eax,0x4(%esp)
+    64  call 0x69                   add
+    69  add $0x8,%esp
+    6f  mov %eax,%esi
+    71  mov %esi,%eax
+    73  mov %eax,0x0                g
+    79  add $0x1,%ebx
+    7c  jmp 0x40
+    81  mov 0x0,%eax                g
+    87  cmp $0xb,%eax
+    8a  jne 0xc6
+    90  cmp $0x2,%ebx
+    93  jle 0xc6
+    99  sub $0x8,%esp
+    9f  lea 0x1,%eax                the text "%d\n"
+    a5  mov %eax,0x0(%esp)
+    ac  mov 0x0,%eax                g
+    b2  mov %eax,0x4(%esp)
+    b9  call 0xbe                   printf
+    be  add $0x8,%esp
+    c4  mov %eax,%ebx
+    c6  jmp 0xcb
+    cb  lea -0x98(%ebp),%esp
+    d1  pop %esi
+    d2  pop %ebx
+    d3  leave
+    d4  ret

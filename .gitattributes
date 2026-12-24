@@ -1,4 +1,6 @@
 * text=auto eol=lf
 *.cmd text eol=crlf
 *.dat binary
+*-rif binary
+*.icode binary
 tests/*_vectors.h linguist-generated
