@@ -32,6 +32,8 @@ Acorn's compilers have two parts. The front end reads the program, and writes a 
 
 A native program has Panos's addresses, with 32 bits, on every processor. So an `int` and a pointer have the same size, as programs from then expect. Escape stops it even if it never asks Panos for anything.
 
+In QEMU on a PC, `fib(30)` took 0.06 seconds and 8.4 in the interpreter, and a sieve for primes 0.6 and 7.5.
+
 ## I-code
 
 I-code comes from Peter Robertson's compilers for IMP at Edinburgh, and was described in his thesis of 1981. Lattice Logic, who wrote these compilers for Acorn, used it and added to it. It is for a machine with a stack: each instruction is a character, and some have a number, a name or a text after them. For `g = add(i, 2)`:
