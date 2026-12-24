@@ -1,0 +1,47 @@
+set date 17-Feb-86 11:00
+set var m2$Path "|adfs::0.$.M2.New.Library|adfs::0.$.M2.New.PanosLib"
+.swd adfs::0.$.PanosTests
+check
+.swd adfs::0.$.Work
+copy adfs::0.$.PanosDemos._f77.* @ -noconfirm
+copy adfs::0.$.PanosDemos.ferat-f77 ferat-f77
+copy adfs::0.$.PanosDemos.fourier-f77 fourier-f77
+copy adfs::0.$.PanosDemos.plotlib-f77 plotlib-f77
+copy adfs::0.$.PanosDemos.perat-pas perat-pas
+copy adfs::0.$.PanosDemos.clock-pas clock-pas
+copy adfs::0.$.PanosDemos.glib-pas glib-pas
+copy adfs::0.$.PanosDemos.aerat-asm aerat-asm
+copy adfs::0.$.PanosDemos.cerat-c cerat-c
+copy adfs::0.$.M2.New.Library.WriteF-mod WriteF-mod
+copy adfs::0.$.M2.New.Library.Threads-mod Threads-mod
+copy adfs::0.$.M2.New.Library.MathLib-mod MathLib-mod
+f77 ferat -list
+f77 fourier -list -map
+f77 plotlib
+pascal perat -list
+pascal glib
+pascal clock
+asm32 aerat -list
+cc cerat
+adfs::0.$.M2.New.m2c WriteF
+adfs::0.$.M2.New.m2c Threads
+adfs::0.$.M2.New.m2c MathLib -list
+adfs::0.$.M2.New.m2dep WriteF
+adfs::0.$.M2.New.m2dep -help
+adfs::0.$.M2.New.m2c -help
+adfs::0.$.M2.New.m2make -help
+adfs::0.$.M2.New.archive -help
+link ferat -lib f77 -map
+link perat -lib pas -map
+link aerat -map
+link clock,glib -lib pas
+catalogue
+show var m2$*
+show store
+.path
+nosuch
+show nosuch-txt
+copy nosuch-txt fred-txt
+delete nosuch-txt
+rename a-b-c d
+adfs::0.$.PanosDemos.slide

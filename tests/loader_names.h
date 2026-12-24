@@ -1,0 +1,20 @@
+/* Written by loader_original.py */
+enum {
+    P_PANOS_MODULES = P_STORE_DEVICE_END,
+    P_OUTCOME,
+    P_IMAGE,
+    P_Loader_DeclareData,
+    P_Loader_DeclareProc,
+    P_Loader_DeclarePanosData,
+    P_Loader_XDeclareData,
+    P_Loader_XDeclareProc,
+    P_Loader_FindProcedure,
+    P_Loader_PushEnvironment,
+    P_Loader_PopEnvironment,
+    P_Loader_RunFile,
+    P_Loader_ForEachModule,
+    P_Loader_GetProgramInfo,
+    P_Dump_Dump,
+    P_Dump_XDump,
+    P_LOADER_END,
+};

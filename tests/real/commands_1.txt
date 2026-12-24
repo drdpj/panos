@@ -1,0 +1,38 @@
+set date 17-Feb-86 11:00
+set var m2$Path "|adfs::0.$.M2.New.Library|adfs::0.$.M2.New.PanosLib"
+.swd adfs::0.$.PanosTests
+cc cworld
+pascal pworld
+asm32 aworld
+f77 fworld
+link aworld
+aworld
+link cworld -lib c
+link cworld -lib c,ifp
+link pworld -lib pas,panos
+link pworld -lib pas
+pworld
+catalogue -full
+delete *-rif -noconfirm
+catalogue -bydate
+.swd adfs::0.$.Work
+catalogue
+adfs::0.$.M2.New.m2c Hello
+adfs::0.$.M2.New.m2l Hello
+Hello
+show Hello-mod
+copy adfs::0.$.PanosLib.Lisp-rif -to adfs::0.$.Work.LispCopy-rif
+copy adfs::0.$.PanosLib.Lisp-rif adfs::0.$.Work.LispCopy-rif
+rename LispCopy-rif Lisp2-rif
+catalogue -full
+access Lisp2-rif -help
+create fred-txt
+delete Lisp2-rif -noconfirm
+show var CLI$Path
+show var *
+show errors
+adfs::0.$.PanosDemos.cerat -help
+adfs::0.$.PanosDemos.perat 100
+.pwd
+show dir
+adfs::0.$.PanosDemos.fourier

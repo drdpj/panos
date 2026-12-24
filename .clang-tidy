@@ -1,0 +1,20 @@
+# The mistakes that lint.sh looks for. These are left out:
+#   easily-swappable-parameters, identifier-length: the arguments are Acorn's
+#   magic-numbers: hardware's numbers are clearer where they are used, with a comment
+#   uppercase-literal-suffix: 1u is as clear as 1U
+#   implicit-bool-conversion: in C the result of a comparison is an int, so it finds every one
+#   signed-bitwise: the names of bits are in an enum, which C makes an int
+#   include-cleaner: panos.h and machine.h are meant to bring in what they need
+#   no-int-to-ptr: the kernel has to turn addresses into pointers
+Checks: >
+  -*,bugprone-*,clang-analyzer-*,misc-*,performance-*,readability-*,cert-*,
+  -bugprone-easily-swappable-parameters,-readability-identifier-length,
+  -readability-magic-numbers,-readability-uppercase-literal-suffix,
+  -readability-implicit-bool-conversion,-bugprone-signed-bitwise,
+  -misc-include-cleaner,-performance-no-int-to-ptr
+WarningsAsErrors: '*'
+HeaderFilterRegex: '(panos|disc|x86|tests)[/\\][a-z_]*\.h$'
+CheckOptions:
+  readability-function-cognitive-complexity.Threshold: 25
+  readability-function-size.LineThreshold: 45
+  readability-function-size.NestingThreshold: 4 # with the function itself, so three inside it
