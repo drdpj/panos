@@ -7,6 +7,8 @@ set -e
 here=$(dirname "$0")
 output=$1
 mkdir -p "$output"
+# Some of the tests run elsewhere, so they need the whole path. Only MSYS2 has -W, for a path that Windows knows.
+output=$(cd "$output" && (pwd -W 2> /dev/null || pwd))
 
 warnings="-std=c11 -O2 -Wall -Wextra -Wshadow -Wconversion -Werror"
 
