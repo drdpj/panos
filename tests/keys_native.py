@@ -1,0 +1,63 @@
+"""Compile C programs to native code in the kernel in QEMU, with Acorn's own compiler, and run them.
+
+usage: keys_native.py KERNEL OUTPUT_FOLDER
+
+The programs are in tests/native/c. Beside each is what it writes when it is compiled to 32016 code instead. There is one
+disc, a FAT one, with the programs and Acorn's disc as a file.
+
+"""
+
+import pathlib
+import sys
+
+from typist import Typist
+
+here = pathlib.Path(__file__).parent
+kernel, folder = sys.argv[1], pathlib.Path(sys.argv[2]).resolve()
+sys.path.insert(0, str(here / 'disc'))
+import blank
+
+sources = sorted((here / 'native/c').glob('*.c'))
+acorn = (here.parent / 'discs/panos-1.40.dat').read_bytes()
+files = {s.name: s.read_bytes() for s in sources}
+files['forever.c'] = b'main() { int i; printf("begins\\n"); for (i = 0; ; i++) ; }\n'
+# This needs nearly the most clusters that such a disc can have.
+disc = folder / 'native.img'
+disc.write_bytes(blank.fat16_with({**files, 'panos.dat': acorn}, clusters=65000))
+
+with Typist(kernel, [f'file={disc},format=raw'], words='') as t:
+
+    def is_ready():
+        rows = [r for r in t.rows() if r]
+        return bool(rows) and rows[-1] == '->'
+
+    def obey(command, seconds=60):
+        t.type(command + '\n')
+        t.wait(command, lambda: command not in t.rows()[-1] and is_ready(), seconds)
+
+    t.wait('the prompt', is_ready, 30)
+    obey('.swd host:$')
+    obey('pc:native')
+    for source in sources:
+        name = source.stem
+        obey('pc:vdu 12')
+        obey(f'cc {name}')
+        obey(f'link {name} c,pas')
+        obey('pc:vdu 12')
+        obey(name)
+        wanted = source.with_suffix('.txt').read_text().splitlines()
+        found = [r for r in t.rows() if r][1:-1]
+        t.wait(
+            f'{name} writes the same',
+            lambda: found == [w.rstrip() for w in wanted if w.strip()],
+            0.1,
+        )
+    # Escape must stop a program that asks Panos for nothing.
+    obey('pc:vdu 12')
+    obey('cc forever')
+    obey('link forever')
+    t.type('forever\n')
+    t.wait('it goes on', t.last('-> forever', 'begins'))
+    t.press('esc')
+    t.wait('Escape', lambda: is_ready() and any('Escape' in r for r in t.rows()))
+    t.report()

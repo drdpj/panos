@@ -62,4 +62,9 @@ void command_rename(const char *argument);
 void command_delete(const char *argument);
 void command_make_directory(const char *argument);
 
+/* native_commands.c */
+void command_native(const char *argument);
+void command_back_end(const char *argument);
+void command_link(const char *argument);
+
 #endif

@@ -2,6 +2,7 @@
    from the ARM1176 of the first Pi. The Pi's own program loads the kernel at 8000 and jumps there. */
         .syntax unified
         .arch_extension sec
+        .fpu vfpv2
         .section .boot, "ax"
         .arm
         .globl start
@@ -37,6 +38,13 @@ start:  mrs r0, cpsr
         blo 4b
         ldr r0, =vectors
         mcr p15, 0, r0, c12, c0, 0
+        mrc p15, 0, r0, c1, c0, 2       /* native programs can use real numbers, */
+        orr r0, r0, #0xF00000
+        mcr p15, 0, r0, c1, c0, 2
+        mov r0, #0
+        mcr p15, 0, r0, c7, c5, 4
+        mov r0, #0x40000000             /* and they are turned on */
+        vmsr fpexc, r0
         mov fp, #0
         mov r0, r7
         bl pi_main

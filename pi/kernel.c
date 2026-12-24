@@ -95,8 +95,8 @@ void hardware_wait(void)
     __asm__ volatile("wfi" : : : "memory");
 }
 
-/* An instruction that will never be one. These processors don't mind a division by 0. */
+/* exceptions.c takes this for a division by 0. */
 void hardware_fail(void)
 {
-    __asm__ volatile("udf #0");
+    __asm__ volatile("udf #6");
 }

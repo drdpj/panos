@@ -43,7 +43,10 @@
                    the names can be patterns, such as *-old and *-new
      rename FILE FILE
      delete FILE
-     mkdir DIRECTORY */
+     mkdir DIRECTORY
+     native        have cc, pascal and link make native programs. "native off" is the opposite
+     backend, nlink
+                   the back end and the linker for that */
 #include "prompt.h"
 #include "programs.h"
 
@@ -124,6 +127,9 @@ static const struct prompt_command commands[] = {
     {"rename", command_rename, true},
     {"delete", command_delete, true},
     {"mkdir", command_make_directory, true},
+    {"native", command_native, false},
+    {"backend", command_back_end, true},
+    {"nlink", command_link, true},
 };
 
 /* ---- The prompt ---- */

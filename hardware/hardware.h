@@ -138,6 +138,10 @@ _Noreturn void system_start(const char *options);
 /* A hundredth of a second has gone. (system/program_events.c) */
 void system_tick(void);
 
+/* An interrupt has been dealt with, and the processor will go on at some address. Returns where it
+   should go on instead, which is nearly always the same. (system/programs.c) */
+uintptr_t system_after_interrupt(uintptr_t place);
+
 /* The processor has found something wrong: one of the 32016's traps, by its number. If a command in
    the kernel was running, that is told, and may change where it goes on and its registers. Then the
    machine should go on from there. Returns false if none was running. (system/programs.c) */

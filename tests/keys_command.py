@@ -8,7 +8,7 @@ There is one disc, an ADFS one with nothing on it. The programs are those in the
 import pathlib
 import sys
 
-from typist import FAULT, PI, Typist
+from typist import PI, Typist
 
 kernel, folder = sys.argv[1], pathlib.Path(sys.argv[2]).resolve()
 sys.path.insert(0, str(pathlib.Path(__file__).parent / 'disc'))
@@ -58,7 +58,7 @@ with Typist(kernel, [f'file={disc},format=raw'], words='') as t:
             r'\+\+\+ nosuch not found',
             r'\+\+\+ Detected by module Control',
             '-> crash',
-            rf'\*\*\* Exception: {FAULT} trap',
+            r'\*\*\* Exception: Divide by zero trap',
             r'\*\*\* Detecting facility: 32000',
             'Registers .*',
             *['.*'] * 7,

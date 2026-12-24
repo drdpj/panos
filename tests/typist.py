@@ -15,8 +15,6 @@ import sys
 import time
 
 PI = os.environ.get('PI')
-# What the command "crash" does. A Pi doesn't mind a division by 0, so there it is something else.
-FAULT = 'Illegal instruction' if PI else 'Divide by zero'
 # Where the kernel keeps a copy of the text on the screen, and then the cursor's column and row.
 TEXT_COPY = 0x4080000 if PI else 0x80000
 NAMES = {

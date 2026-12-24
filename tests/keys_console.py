@@ -8,7 +8,7 @@ import re
 import sys
 import time
 
-from typist import FAULT, PI, Typist
+from typist import PI, Typist
 
 kernel, folder = sys.argv[1], pathlib.Path(sys.argv[2]).resolve()
 
@@ -242,7 +242,7 @@ with Typist(kernel) as t:
     wait(
         'an exception of the processor',
         last_matches(
-            rf'\*\*\* Exception: {FAULT} trap',
+            r'\*\*\* Exception: Divide by zero trap',
             r'\*\*\* Detecting facility: 32000',
             r'Registers \(in hexadecimal\):',
             r' +PC:  [0-9A-F]{8} +MOD:     0100 +SP:  [0-9A-F]{8} +FP:  [0-9A-F]{8}',

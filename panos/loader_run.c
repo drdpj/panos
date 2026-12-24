@@ -11,6 +11,9 @@ enum {
     IMAGE_ALIGNMENT = 16,
 };
 
+bool (*loader_is_native)(const void *file, uint32_t length);
+result_t (*loader_run_native)(result_t *ended, const void *file, uint32_t length,
+                              const struct program_request *request);
 bool (*loader_own_program)(result_t *ended, const struct program_request *request);
 
 /* Makes an error say that it was a procedure of Loader that the caller used. Acorn: 03408 */
@@ -151,6 +154,10 @@ static result_t run(result_t *ended, const struct program_request *request)
 
     if (result < 0) {
         return result;
+    }
+    if (loader_is_native && loader_is_native(AT(image.address), image.length)) {
+        (void)Handler_SetEventStatus(EVENT_ESCAPE, EVENT_SIGNALLED);
+        return loader_run_native(ended, AT(image.address), image.length, request);
     }
     result = loader_prepare(&image, &entry, &kind);
     if (result < 0) {

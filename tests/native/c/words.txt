@@ -1,0 +1,6 @@
+add=-12 sub=-22 mul=-85 div=-3 mod=-2 div2=0 mod2=5 neg=17 
+not=16 lnot=0 and=44 or=-17 xor=-22 shl=40 shr=31 shr2=250 
+m8=5 d8=-9 shv=48 udiv=14 umod=2 umul=700 u8=12 um8=4 
+ubig=1 sbig=0 udm=5 ud=4294967 asg=3 asg2=102 post=102 pre=104 
+postd=104 pred=102 cmp=37 cond=2 comma=5 logic=11 deep=2716 deepd=16 
+max=2147483647 min=-2147483647 oct=511 chr=65 

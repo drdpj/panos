@@ -67,6 +67,7 @@ void interrupt(struct interrupt_frame *frame)
         outb(CONTROLLER_2, END_OF_INTERRUPT);
     }
     outb(CONTROLLER_1, END_OF_INTERRUPT);
+    frame->eip = system_after_interrupt(frame->eip);
 }
 
 /* Tells the processor where the entries are. */

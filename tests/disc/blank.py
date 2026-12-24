@@ -36,9 +36,9 @@ def fat16(clusters=5000):
     return bytes(boot + b'\xf8\xff\xff\xff').ljust(total * 512, b'\0')
 
 
-def fat16_with(files):
+def fat16_with(files, clusters=5000):
     """The same disc with files in its root directory. Their names can be long. The contents are bytes."""
-    disc, entries, table, next_cluster = bytearray(fat16()), b'', [0xFFF8, 0xFFFF], 2
+    disc, entries, table, next_cluster = bytearray(fat16(clusters)), b'', [0xFFF8, 0xFFFF], 2
     for i, (name, contents) in enumerate(files.items()):
         short = f'FILE{i:04}   '.encode()
         count = -(-len(contents) // 512)

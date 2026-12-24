@@ -44,7 +44,7 @@ for machine in $machines; do
 done
 wait
 for machine in $machines; do
-    for test in keys_console keys_command keys_programs keys_ports keys_card; do
+    for test in keys_console keys_command keys_programs keys_ports keys_card keys_native; do
         type_at "$machine" "$test" &
     done
     wait

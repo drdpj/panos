@@ -7,6 +7,7 @@
    events only when it is safe: between commands, and while Panos waits for a key. */
 #include "programs.h"
 #include "../io/io_keyboard.h"
+#include "../native/run.h"
 #include "../panos/handler_private.h"
 #include "../panos/program.h"
 #include "../programs/running.h"
@@ -134,6 +135,12 @@ bool system_exception(uint32_t trap, struct environment *place)
     Handler_Signalled(PANOS_ERROR(0, trap), place);
     exception = 0;
     return true;
+}
+
+/* A native program may never ask Panos for anything, so Escape stops it here. */
+uintptr_t system_after_interrupt(uintptr_t place)
+{
+    return native_interrupted(place);
 }
 
 /* A program goes on from another place than where it called Panos. After an exception, a condition

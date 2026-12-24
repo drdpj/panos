@@ -38,6 +38,10 @@ void Loader_PopEnvironment(void);
 
 /* If a machine has programs of its own, this runs one, and returns true. The names are ours. */
 extern bool (*loader_own_program)(result_t *ended, const struct program_request *request);
+/* If it can run native code from a file, these say whether a file has some, and run it. */
+extern bool (*loader_is_native)(const void *file, uint32_t length);
+extern result_t (*loader_run_native)(result_t *ended, const void *file, uint32_t length,
+                                     const struct program_request *request);
 
 /* program_run.c */
 result_t Program_Error(uint32_t code, const char *text, uint32_t count);

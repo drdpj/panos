@@ -15,27 +15,35 @@ kernel_flags="-ffreestanding -fno-stack-protector -fno-pic -fno-asynchronous-unw
 for_32="--target=arm-none-eabi -mcpu=arm1176jzf-s -marm -mfloat-abi=soft"
 # An interrupt doesn't keep the registers for floating point, so nothing may use them.
 for_64="--target=aarch64-none-elf -mcpu=cortex-a53 -mgeneral-regs-only"
+for_32_real="--target=arm-none-eabi -mcpu=arm1176jzf-s -marm -mfpu=vfpv2 -mfloat-abi=softfp"
+for_64_real="--target=aarch64-none-elf -mcpu=cortex-a53"
 
 shared=$(ls "$here"/system/*.c "$here"/tests/*.c "$here"/panos/*.c "$here"/cpu/*.c "$here"/programs/*.c \
     "$here"/io/*.c "$here"/disc/*.c | grep -v /host.c)
 
-# build BITS OTHER_BITS START FLAGS
+# The library for native programs can use them.
+library=$(ls "$here"/native/lib*.c)
+native=$(ls "$here"/native/*.c | grep -v -e /lib -e /x86_ -e /arm_ -e /a64_)
+
+# build BITS OTHER_BITS TARGET START FLAGS FLAGS_FOR_LIBRARY
 build() {
     folder=$output/$1
-    sources="$shared $(ls "$here"/pi/*.c | grep -v "memory$2")"
+    sources="$shared $native $(ls "$here"/native/$3_*.c "$here"/pi/*.c | grep -v "memory$2")"
     mkdir -p "$folder"
-    CC=${CLANG:-clang} "${PYTHON:-python3}" "$here/compile.py" "$folder" "$warnings $kernel_flags $4" $sources
-    "${CLANG:-clang}" $4 -c "$here/pi/boot$1.S" -o "$folder/boot.o"
-    objects=$folder/boot.o
-    for source in $sources; do
+    CC=${CLANG:-clang} "${PYTHON:-python3}" "$here/compile.py" "$folder" "$warnings $kernel_flags $5" $sources
+    CC=${CLANG:-clang} "${PYTHON:-python3}" "$here/compile.py" "$folder" "$warnings $kernel_flags $6" $library
+    "${CLANG:-clang}" $5 -c "$here/pi/boot$1.S" -o "$folder/boot.o"
+    "${CLANG:-clang}" $5 -c "$here/native/$3_start.S" -o "$folder/start.o"
+    objects="$folder/boot.o $folder/start.o"
+    for source in $sources $library; do
         objects="$objects $folder/${source##*/}.o"
     done
-    "${LLD:-ld.lld}" --defsym=kernel_start=$3 -T "$here/pi/kernel.ld" -e start -o "$folder/kernel.elf" $objects
+    "${LLD:-ld.lld}" --defsym=kernel_start=$4 -T "$here/pi/kernel.ld" -e start -o "$folder/kernel.elf" $objects
     "${OBJCOPY:-llvm-objcopy}" -O binary "$folder/kernel.elf" "$folder/kernel.img"
 }
 
-build 32 64 0x8000 "$for_32"
-build 64 32 0x80000 "$for_64"
+build 32 64 arm 0x8000 "$for_32" "$for_32_real"
+build 64 32 a64 0x80000 "$for_64" "$for_64_real"
 mkdir -p "$output/card"
 cp "$output/32/kernel.img" "$output/card/kernel.img"
 cp "$output/32/kernel.img" "$output/card/kernel7.img"

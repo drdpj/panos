@@ -14,6 +14,7 @@ These are the work of Acorn Computers Ltd, or of others, whoever holds the right
 | The shapes of characters for MODEs 0 to 6, from the ROM of MOS 1.20 | `io/io_shapes.h` |
 | The file of error messages, `!PError` | `tests/error_file.h` |
 | Pieces of Acorn's programs, and what they did, in the recorded tests | `tests/*_vectors.h` |
+| What Acorn's C compiler made of a small program | `examples/first-native/first.icode` |
 | A hard disc with Panos 1.40, its compilers and its other programs, which are by Acorn and others | `discs/panos-1.40.dat` |
 
 ## Under other licences
@@ -26,6 +27,7 @@ These are the work of Acorn Computers Ltd, or of others, whoever holds the right
 
 - The code for ADFS and FAT discs is based on [AcornDiskWrangler](https://github.com/drdpj/AcornDiskWrangler) and DiskWranglerCore, by Daniel Jameson. Those have the GPL. Their author has put the parts that are here under the MIT licence too.
 - [Beebium](https://github.com/rob-smallshire/beebium), by Robert Smallshire, ran Acorn's code for the tests, and its study of the SAA5050 explains how MODE 7 looks. It has the GPL, and none of its code is here. Its script also made the image of the hard disc, by installing the seven floppies of Panos 1.40 as Acorn's guide says. The scripts that record or list Acorn's code need a copy of it.
+- I-code is Peter Robertson's, from the University of Edinburgh. The specification of it that was used here is in [imp-documents](https://github.com/siliconsam/imp-documents), by its keepers. Nothing from that is here.
 - The interpreter for the 32016 was written from the [NS32000 Guide](https://github.com/rob-smallshire/ns32000-guide), by Robert Smallshire.
 
 ## If something here is yours

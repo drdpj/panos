@@ -1,6 +1,7 @@
 /* The device "pc:", whose files are the programs that are in the kernel. They are the commands of
    the small prompt. Panos finds them as it finds any others: "dir" is the file "pc:dir-rif", if
    "pc:" is in the path. The files have nothing in them, as Loader_RunFile knows the names. */
+#include "../native/run.h"
 #include "../panos/device.h"
 #include "../panos/file.h"
 #include "../panos/machine.h"
@@ -149,5 +150,7 @@ static bool run(result_t *ended, const struct program_request *request)
 void pc_device_start(void)
 {
     loader_own_program = run;
+    loader_is_native = native_is_program;
+    loader_run_native = native_run;
     (void)IO_AddDevice(device_name, sizeof device_name, driver);
 }

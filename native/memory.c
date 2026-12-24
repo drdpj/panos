@@ -1,0 +1,56 @@
+/* Memory for the compiler, and what went wrong. */
+#include "native.h"
+
+enum {
+    MEMORY_SIZE = 4 * 1024 * 1024,
+    ALIGNMENT = 8,
+};
+
+static uint8_t memory[MEMORY_SIZE] __attribute__((aligned(ALIGNMENT)));
+static uint32_t used;
+static uint32_t kept;
+static const char *failure;
+
+void native_start_memory(void)
+{
+    used = 0;
+    kept = 0;
+    failure = 0;
+}
+
+void *native_allocate(uint32_t size)
+{
+    size = (size + ALIGNMENT - 1) / ALIGNMENT * ALIGNMENT;
+    if (size > sizeof memory - used) {
+        native_fail("the program is too large");
+        used = kept;
+    }
+    uint8_t *const result = memory + used;
+    used += size;
+    for (uint32_t i = 0; i < size; i++) {
+        result[i] = 0;
+    }
+    return result;
+}
+
+void native_keep(void)
+{
+    kept = used;
+}
+
+void native_forget_procedure(void)
+{
+    used = kept;
+}
+
+void native_fail(const char *message)
+{
+    if (!failure) {
+        failure = message;
+    }
+}
+
+const char *native_failure(void)
+{
+    return failure;
+}

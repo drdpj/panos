@@ -11,9 +11,9 @@ output=$(cd "$1" && (pwd -W 2> /dev/null || pwd))
 echo "ordinary program:"
 cat "$output/host.txt"
 
-# Nine things at once: three copies of the kernel each run a share of the tests, five are typed at,
+# Ten things at once: three copies of the kernel each run a share of the tests, six are typed at,
 # and the devices for files are tested here. Each part's output is shown when it has ended.
-for test in keys_console keys_files keys_command keys_programs keys_ports; do
+for test in keys_console keys_files keys_command keys_programs keys_ports keys_native; do
     "${PYTHON:-python3}" "$here/tests/$test.py" "$output/panos-x86.bin" "$output" \
         > "$output/$test.txt" 2>&1 || echo "PROBLEM: $test" >> "$output/$test.txt" &
 done
@@ -48,9 +48,9 @@ echo "the BBC Micro's screens:"
 cat "$output/screen.txt"
 echo "typing at it in QEMU:"
 cat "$output/keys_console.txt" "$output/keys_files.txt" "$output/keys_command.txt" \
-    "$output/keys_programs.txt" "$output/keys_ports.txt"
+    "$output/keys_programs.txt" "$output/keys_ports.txt" "$output/keys_native.txt"
 if grep -q "^PROBLEM" "$output/host.txt" "$output/kernel.txt" "$output/files.txt" "$output/keys_console.txt" \
     "$output/keys_files.txt" "$output/keys_command.txt" "$output/keys_programs.txt" \
-    "$output/keys_ports.txt" "$output/programs.txt" "$output/screen.txt"; then
+    "$output/keys_ports.txt" "$output/keys_native.txt" "$output/programs.txt" "$output/screen.txt"; then
     exit 1
 fi

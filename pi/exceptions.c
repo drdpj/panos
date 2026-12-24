@@ -7,6 +7,7 @@ enum {
     TRAP_ADDRESS = 2,
     TRAP_CALL = 5,
     TRAP_ILLEGAL_INSTRUCTION = 4,
+    TRAP_DIVIDE = 6,
 };
 
 enum {
@@ -23,7 +24,15 @@ enum {
 };
 #endif
 
-static uint32_t trap_of(enum exception kind)
+/* These processors don't mind a division by 0. So the code that divides looks for that, and has an
+   instruction that will never be one, with a number that says so. */
+#ifdef __aarch64__
+static const uint32_t DIVISION_BY_ZERO = 0x00000006;
+#else
+static const uint32_t DIVISION_BY_ZERO = 0xE7F000F6;
+#endif
+
+static uint32_t trap_of(enum exception kind, uintptr_t place)
 {
     switch (kind) {
     case EXCEPTION_CALL:
@@ -32,7 +41,8 @@ static uint32_t trap_of(enum exception kind)
     case EXCEPTION_DATA:
         return TRAP_ADDRESS;
     default:
-        return TRAP_ILLEGAL_INSTRUCTION;
+        return *(const uint32_t *)place == DIVISION_BY_ZERO ? TRAP_DIVIDE
+                                                            : TRAP_ILLEGAL_INSTRUCTION;
     }
 }
 
@@ -81,6 +91,7 @@ void exception(struct interrupt_frame *frame, enum exception kind)
 
     if (kind == EXCEPTION_INTERRUPT) {
         timer_interrupt();
+        frame->pc = system_after_interrupt(frame->pc);
         return;
     }
     if (kind == EXCEPTION_DATA && is_trying) {
@@ -91,7 +102,7 @@ void exception(struct interrupt_frame *frame, enum exception kind)
     for (uint32_t i = 0; i < KEPT_REGISTERS; i++) {
         place.r[i] = (uint32_t)frame->r[i];
     }
-    if (!system_exception(trap_of(kind), &place)) {
+    if (!system_exception(trap_of(kind, frame->pc), &place)) {
         stop_for_exception(frame, kind);
     }
     frame->pc = (uintptr_t)AT(place.pc);

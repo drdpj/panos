@@ -14,6 +14,8 @@ start:  mrs x0, mpidr_el1               /* which of the four processors? */
         msr hcr_el2, x0
         mov x0, #3                      /* and may use the timers */
         msr cnthctl_el2, x0
+        mov x0, #0x33FF                 /* it doesn't look after real numbers */
+        msr cptr_el2, x0
         ldr x0, =0x30D00800             /* no caches yet */
         msr sctlr_el1, x0
         mov x0, #0x3C5                  /* go to it, without interrupts */
@@ -30,7 +32,9 @@ start:  mrs x0, mpidr_el1               /* which of the four processors? */
         b.hs 5f
         str xzr, [x0], #8
         b 4b
-5:      ldr x0, =vectors
+5:      mov x0, #(3 << 20)              /* native programs can use real numbers */
+        msr cpacr_el1, x0
+        ldr x0, =vectors
         msr vbar_el1, x0
         isb
         mov x29, #0

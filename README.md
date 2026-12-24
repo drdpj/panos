@@ -20,6 +20,7 @@ At Panos's prompt:
 
 - **Nearly all of Panos.** Each converted part does the same as Acorn's code in recorded tests.
 - **Acorn's own programs**, in an interpreter for the 32016: `Edit`, the compilers, the assembler, the linker, Lisp and the utilities.
+- **Native code from Acorn's C compiler**, for x86, 32-bit ARM and AArch64. See [Native code](docs/native.md).
 - **What the BBC Micro did**: the keyboard, the screen in all 8 modes, sound, the printer and the serial port.
 - **Discs**: ADFS with the old map, and FAT12, FAT16 and FAT32.
 
@@ -56,11 +57,13 @@ GitHub builds and tests everything on each push to `main`. [Converting and testi
 | `cpu/` | The interpreter for the 32016 |
 | `programs/` | Runs programs in 32016 code, and lets them call Panos |
 | `io/` | What the BBC Micro did |
+| `native/` | Makes native code from Acorn's compilers, and runs it |
 | `disc/` | ADFS and FAT discs |
 | `system/` | Starts Panos, on any machine |
 | `hardware/` | What the rest needs from a machine |
 | `x86/`, `pi/` | The two machines |
 | `tests/` | The tests, and the recordings of Acorn's code |
+| `examples/` | The first native program |
 | `discs/` | A hard disc with Panos 1.40 and its programs |
 | `patches/` | A [patch](patches/README.md) that takes Acorn's Panos beyond 1999 |
 | `release/`, `.github/` | Make the zip files, and build, test and publish on GitHub |
@@ -77,6 +80,7 @@ Most of the Python programs beside this file read Acorn's program: see [its tool
 | [Converting and testing](docs/converting.md) | How to convert a module, the recordings, the scripts, and GitHub |
 | [Found in Acorn's code](docs/findings.md) | Faults and oddities, module by module |
 | [Running programs](docs/running-programs.md) | The interpreter, and the comparisons with Acorn's Panos |
+| [Native code](docs/native.md) | Compiling C to native code, and the I-code between the parts of Acorn's compilers |
 | [How Panos programs are made](PROGRAMS.md) | Notes on Acorn's own programs |
 | [The BBC Micro's side](docs/bbc.md) | The screen, keyboard, sound and ports, and how the screen was compared |
 | [Discs](docs/discs.md) | The files, using discs, and a disc in a file |
