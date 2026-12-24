@@ -35,31 +35,21 @@ void output_format(struct output *output, const char *format, const uint32_t *va
 /* "format" is e, f or g. Returns the length. */
 uint32_t output_real(uint64_t bits, char format, int32_t precision, char *text);
 
-#define LIBRARY_WORDS(X)                                                                           \
-    X(abs)                                                                                         \
-    X(atoi)                                                                                        \
-    X(calloc)                                                                                      \
-    X(exit)                                                                                        \
-    X(fclose)                                                                                      \
-    X(fflush)                                                                                      \
-    X(fgetc)                                                                                       \
-    X(fgets) X(filbuf) X(flsbuf) X(fopen) X(fprintf) X(fputs) X(fread) X(free) X(freopen)          \
-        X(fscanf) X(fseek) X(ftell) X(fwrite) X(getenv) X(gets) X(getw) X(index) X(malloc)         \
-            X(monitor) X(perror) X(printf) X(fputc) X(puts) X(putw) X(rand) X(realloc) X(rewind)   \
-                X(rindex) X(scanf) X(setbuf) X(sprintf) X(srand) X(sscanf) X(strcat) X(strcmp)     \
-                    X(strcpy) X(strncat) X(strncmp) X(strncpy) X(system) X(tolower) X(toupper)     \
-                        X(ungetc) X(unlink) X(getchar) X(putchar) X(ceil) X(floor)
+/* clang-format would lay these lists out in another way each time. */
+/* clang-format off */
+#define LIBRARY_WORDS(X) \
+    X(abs) X(atoi) X(calloc) X(exit) X(fclose) X(fflush) X(fgetc) X(fgets) X(filbuf) \
+    X(flsbuf) X(fopen) X(fprintf) X(fputs) X(fread) X(free) X(freopen) X(fscanf) X(fseek) \
+    X(ftell) X(fwrite) X(getenv) X(gets) X(getw) X(index) X(malloc) X(monitor) X(perror) \
+    X(printf) X(fputc) X(puts) X(putw) X(rand) X(realloc) X(rewind) X(rindex) X(scanf) \
+    X(setbuf) X(sprintf) X(srand) X(sscanf) X(strcat) X(strcmp) X(strcpy) X(strncat) \
+    X(strncmp) X(strncpy) X(system) X(tolower) X(toupper) X(ungetc) X(unlink) X(getchar) \
+    X(putchar) X(ceil) X(floor)
 
-#define LIBRARY_REALS(X)                                                                           \
-    X(acos)                                                                                        \
-    X(asin)                                                                                        \
-    X(atan)                                                                                        \
-    X(atan2)                                                                                       \
-    X(atof)                                                                                        \
-    X(cos)                                                                                         \
-    X(cosh)                                                                                        \
-    X(exp) X(fabs) X(frexp) X(hypot) X(ldexp) X(log) X(log10) X(modf) X(pow) X(sin) X(sinh)        \
-        X(sqrt) X(tan) X(tanh)
+#define LIBRARY_REALS(X) \
+    X(acos) X(asin) X(atan) X(atan2) X(atof) X(cos) X(cosh) X(exp) X(fabs) X(frexp) \
+    X(hypot) X(ldexp) X(log) X(log10) X(modf) X(pow) X(sin) X(sinh) X(sqrt) X(tan) X(tanh)
+/* clang-format on */
 
 #define DECLARE_WORD(name) uint32_t lib_##name(const uint32_t *arguments);
 #define DECLARE_REAL(name) double lib_##name(const uint32_t *arguments);
