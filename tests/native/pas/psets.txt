@@ -1,0 +1,9 @@
+ TrueFalse TrueFalse
+False True True True True True True
+1060 25  True
+ 11 13 17 19 23 29 50 60 61 62 63
+53
+0123456789!!abcdef
+False False  True
+5  True  True
+even

@@ -20,7 +20,7 @@ At Panos's prompt:
 
 - **Nearly all of Panos.** Each converted part does the same as Acorn's code in recorded tests.
 - **Acorn's own programs**, in an interpreter for the 32016: `Edit`, the compilers, the assembler, the linker, Lisp and the utilities.
-- **Native code from Acorn's C compiler**, for x86, 32-bit ARM and AArch64. See [Native code](docs/native.md).
+- **Native code from Acorn's C and Pascal compilers**, for x86, 32-bit ARM and AArch64. See [Native code](docs/native.md).
 - **What the BBC Micro did**: the keyboard, the screen in all 8 modes, sound, the printer and the serial port.
 - **Discs**: ADFS with the old map, and FAT12, FAT16 and FAT32.
 
@@ -80,7 +80,7 @@ Most of the Python programs beside this file read Acorn's program: see [its tool
 | [Converting and testing](docs/converting.md) | How to convert a module, the recordings, the scripts, and GitHub |
 | [Found in Acorn's code](docs/findings.md) | Faults and oddities, module by module |
 | [Running programs](docs/running-programs.md) | The interpreter, and the comparisons with Acorn's Panos |
-| [Native code](docs/native.md) | Compiling C to native code, and the I-code between the parts of Acorn's compilers |
+| [Native code](docs/native.md) | Compiling C and Pascal to native code, and the I-code between the parts of Acorn's compilers |
 | [How Panos programs are made](PROGRAMS.md) | Notes on Acorn's own programs |
 | [The BBC Micro's side](docs/bbc.md) | The screen, keyboard, sound and ports, and how the screen was compared |
 | [Discs](docs/discs.md) | The files, using discs, and a disc in a file |

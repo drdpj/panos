@@ -35,6 +35,12 @@ void target_start(uint32_t frame_size, uint32_t kept_count)
     }
 }
 
+void target_set_stack(uint32_t frame_size, uint32_t kept_count)
+{
+    a64_add_number(A64_STACK, A64_FRAME,
+                   -(int32_t)(frame_size + (uint32_t)rounded(KEPT_SIZE * kept_count)));
+}
+
 void target_return(uint32_t frame_size, uint32_t kept_count)
 {
     (void)frame_size;
@@ -135,6 +141,22 @@ void target_call_register(uint32_t reg)
 {
     a64_code(0x8B204000 | (uint32_t)a64_registers[reg] << 16 | A64_BASE << 5 | A64_SCRATCH);
     a64_code(0xD63F0000 | A64_SCRATCH << 5);
+}
+
+void target_reserve(uint32_t reg)
+{
+    const uint32_t number = a64_registers[reg];
+
+    a64_code(0xCB206000 | number << 16 | A64_STACK << 5 | A64_STACK);
+    a64_add_number(A64_SCRATCH, A64_STACK, 0);
+    a64_code(0x4B000000 | A64_BASE << 16 | A64_SCRATCH << 5 | number);
+}
+
+void target_leave(uint32_t reg, uint32_t symbol)
+{
+    a64_code(0x8B204000 | (uint32_t)a64_registers[reg] << 16 | A64_BASE << 5 | A64_FRAME);
+    object_add_change(SECTION_CODE, object_code_size(), symbol, CHANGE_CALL_A64);
+    a64_code(0x14000000);
 }
 
 /* Copies some units of 4 bytes or 1, with a loop. Both registers move on. */

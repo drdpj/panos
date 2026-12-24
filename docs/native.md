@@ -1,10 +1,10 @@
 # Native code
 
-Acorn's C compiler for Panos makes 32016 code, which runs in an interpreter here. It can also make native code, for the processor that Panos itself is running on: x86, 32-bit ARM or AArch64. This isn't part of Acorn's Panos.
+Acorn's C and Pascal compilers for Panos make 32016 code, which runs in an interpreter here. They can also make native code, for the processor that Panos itself is running on: x86, 32-bit ARM or AArch64. This isn't part of Acorn's Panos.
 
 ```
-pc:native                  cc and link make native programs from now on
-cc hello
+pc:native                  cc, pascal and link make native programs from now on
+cc hello                   or pascal hello
 link hello
 hello
 pc:native off              they make 32016 programs again
@@ -12,7 +12,7 @@ pc:native off              they make 32016 programs again
 
 `link` can have Acorn's libraries after the file's name, as in `link hello c,pas`, but they aren't used. The program is in `hello-rif`, as before, and Panos finds and runs it in the same way. It can only run on the kind of processor that it was made for.
 
-Native programs come from C only so far. Pascal is next.
+A program can be made of several files, but Pascal's compiler only makes whole programs.
 
 ## How it works
 
@@ -22,12 +22,13 @@ Acorn's compilers have two parts. The front end reads the program, and writes a 
 |---|---|
 | `icode.c`, `icode.h` | Reads I-code. The header lists its instructions |
 | `names*.c`, `data.c` | What the program defines, and the memory for it |
-| `build*.c`, `tree.c` | Make a list of statements for each procedure, with trees for the expressions |
+| `build*.c`, `tree.c` | Make a list of statements for each procedure, with trees for the expressions. `build_pascal.c`, `build_set.c`, `build_text.c`, `build_loop.c`, `build_frame.c` and `build_check.c` are only for Pascal |
 | `variables.c` | Chooses which variables are kept in registers |
 | `generate.c`, `trees.c` | Go through that, and have the target make the code |
 | `x86_*.c`, `arm_*.c`, `a64_*.c` | The targets. `target.h` says what one must do |
 | `object.c`, `link.c`, `load.c` | The object files, the linker, and running a program |
 | `library.c`, `lib_*.c` | The C library, which is in the kernel |
+| `pascal_*.c` | The library for Pascal, there too |
 | `real.c` | Real numbers to and from text, exactly, without real arithmetic |
 
 A native program has Panos's addresses, with 32 bits, on every processor. So an `int` and a pointer have the same size, as programs from then expect. Escape stops it even if it never asks Panos for anything.
@@ -51,9 +52,45 @@ I-code comes from Peter Robertson's compilers for IMP at Edinburgh, and was desc
 
 The codes from 80 up are Lattice Logic's own. They were worked out by compiling small programs, and `native/icode.h` says what each does.
 
+### Pascal's
+
+Pascal's front end uses the same I-code, with more instructions:
+
+| I-code | Does |
+|---|---|
+| `z`, `G name`, `H` | The file begins with `z`, and then all of the runtime library is defined. `G` gives the next procedure's name there. `H` begins the main program |
+| `D2 tag`, `F2 tag` | Defines a range from two constants, and checks that a number, or a set, is in it |
+| `E6 tag`, `f label` | For. The variable, the first value, the step and the last value are on the stack, and the range is for the variable. The loop ends where `B` jumps back to the label |
+| `b`, `W tag`, `_ tag` | Case, if every value has a place: the bounds, the jump and the places. Other cases are comparisons |
+| `e 8` | No case has that value |
+| `DA`, `B1`, `B2`, `C9`, `E9` | The empty set, adding an element or a range, and `in`. `E9` comes before a jump |
+| `ED`, `E3` | Copies and compares texts. Two lengths come first |
+| `DB`, `D5`, `DD` with a number | Begin, use and end a `with` |
+| `g` | What is in a pointer or a file. It mustn't be nil |
+| `FB`, `AC`, `FD` | In a record: variants begin, the next one, and the end |
+| `B6`, `CC` | For an array whose bounds are parameters: checks an index, and copies the array if it isn't a `var` |
+| `v`, `X`, `x`, `CD`, `CF`, `D4` | `abs`, a power, `mod`, `round` and `trunc` |
+
+An array is a record with one field. If its bounds are parameters, its address is where element 0 would be. A definition with the flags `0008` is either a procedure whose body comes later, or says which parameters a procedure has that is itself a parameter.
+
+`write` is one call of the library. Its first parameter is a text of codes, with their length before them, and the others are the values:
+
+| Code | Means |
+|---|---|
+| 11 | The file is the next value |
+| 13 n, 1 | The width is n, or the next value |
+| 2 | How many digits come after the point is the next value |
+| 15 n | The length of a text |
+| 4, 5, 6 | Writes an integer, a character or a boolean |
+| 7, 8 | Writes a real number, with a point or with an exponent |
+| 9 | Writes a text |
+| 10 | Ends the line |
+
+A procedure inside another is given the address of the other's frame, after its parameters, and so can use its variables. Those of the main program have a fixed place if a procedure uses them, so procedures that are only inside that need nothing. A procedure that is passed as a parameter is two words: its address and that frame.
+
 ## What was checked
 
-`tests/native/c` has programs that use nearly all of the language and much of the library. Each was compiled with Acorn's back end, and what it writes is kept. `tests/keys_native.py` compiles each to native code in the kernel, and it must write the same. That is so on x86, and on QEMU's Pi Zero and Pi 3. Numbers were compared with another C library in 200,000 random cases, and all were the same.
+`tests/native/c` and `tests/native/pas` have programs that use nearly all of each language, and much of the C library and all of Pascal's but `RESET` and `REWRITE` with a name. Each was compiled with Acorn's back end, and what it writes is kept. `tests/keys_native.py` compiles each to native code in the kernel, and it must write the same. That is so on x86, and on QEMU's Pi Zero and Pi 3. Numbers were compared with another C library in 200,000 random cases, and all were the same.
 
 [The first native program](../examples/first-native/README.md) is kept too.
 
@@ -63,10 +100,22 @@ The codes from 80 up are Lattice Logic's own. They were worked out by compiling 
 - `%g` writes `0.5` and `1e+06`. Acorn's writes `.5` and `1.e+06`.
 - These faults of Acorn's back end aren't here: a value that was used as an index is remembered after it has changed, and an array of records can get too little room. They are in [issue 24](https://github.com/rob-smallshire/acorn-32016-notes/issues/24), with others.
 
+In Pascal:
+
+- **Nothing notices that a variable has no value yet.** Acorn's stops with `Unassigned variable`.
+- When something goes wrong, the message is Acorn's, with the line and the procedure if the compiled code found it. Acorn's also lists the variables, though it often fails in the middle of that. `-nochecks` leaves out most checks of ranges, but not that of the values for the variable of a `for`.
+- `<=` and `>=` for sets are right. With Acorn's back end they are always true, unless they are what an `if` or a loop depends on.
+- A `mod` by 0 says so. Acorn's says `Negative argument for square root`.
+- The last line of a text always has an end, as the standard for Pascal says. In Acorn's library, `eof` is true after the last character if the program didn't write one.
+- `writeln(x:20:1)` works for numbers above 2147483647, which are a `Real overflow` in Acorn's.
+- `size` gives whole words: 8 for a text of 5 characters, and not 5.
+
 ## Not right, or not here
 
 - **The front end's faults are still there**, as it is Acorn's. For example, an `unsigned short` is taken as signed in a comparison, and a cast to a smaller type does nothing. The notes on [Acorn's C compiler](https://github.com/rob-smallshire/acorn-32016-notes/blob/main/c/compiler-faults.md) list them. The front end also refuses real constants above about 1e80.
-- Programs can't call Panos's own procedures, such as `XWriteByte`. Only the C library is there.
+- Programs can't call Panos's own procedures, such as `XWriteByte`. Only the libraries of C and Pascal are there.
 - These parts of the library are missing: `fdopen`, `open`, `read`, `write`, `lseek`, `close`, `creat`, `isatty`, `sbrk`, `ecvt`, `fcvt`, `gcvt` and `cabs`.
+- Of what `pascal -extend` allows, only `otherwise`, `size`, and names for files in `reset` and `rewrite` were tried.
+- A Pascal program can have 32 files at once. Those without a name are called `pas01-tmp` and so on while the program runs.
 - `getc` and `putc` can have 4 files besides the standard ones, as in Acorn's library.
 - `sin` and the others are right to about 15 figures, but not always to the last.

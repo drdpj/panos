@@ -4,6 +4,8 @@
 static struct procedure *current;
 static uint32_t kept_count;
 static int32_t exit_label;
+static uint32_t whole_size;    /* of the frame */
+static int32_t reserved_place; /* in it, for how much DO_RESERVE has taken */
 
 /* ---- Statements ---- */
 
@@ -127,6 +129,48 @@ static void call(const struct statement *statement)
     }
 }
 
+/* Goes to a label in a procedure outside this one, whose frame's address comes first. */
+static void leave(const struct statement *statement)
+{
+    trees_work_out(statement->a, 0, 0);
+    target_leave(0, statement->entity->symbol);
+}
+
+/* Something else has used the stack since then, so its end must be put back. If there was room for
+   arrays there, that must be again. */
+static void land(const struct statement *statement)
+{
+    object_define(statement->entity->symbol, SECTION_CODE, object_code_size());
+    target_set_stack(whole_size, kept_count);
+    if (current->has_reserved) {
+        const struct operand from = {.kind = IN_FRAME, .number = reserved_place};
+
+        target_load(0, TYPE_WORD, &from);
+        target_reserve(0);
+    }
+}
+
+static void add_to_reserved(void)
+{
+    const struct operand total = {.kind = IN_FRAME, .number = reserved_place};
+    const struct operand size = {.kind = IN_REGISTER, .reg = 0};
+
+    target_load(1, TYPE_WORD, &total);
+    target_operate(OP_ADD, 1, &size);
+    target_store(1, TYPE_WORD, &total);
+}
+
+static void reserve(const struct statement *statement)
+{
+    const struct node address = {.op = OP_ADDRESS, .entity = statement->result};
+
+    trees_work_out(statement->a, 0, 0);
+    add_to_reserved();
+    target_reserve(0);
+    const struct operand to = trees_place(&address, 1, 0);
+    target_store(0, TYPE_WORD, &to);
+}
+
 static void return_from(const struct statement *statement)
 {
     if (statement->a && type_is_real(statement->a->type)) {
@@ -166,6 +210,15 @@ static void do_statement(const struct statement *statement)
     case DO_RETURN:
         return_from(statement);
         break;
+    case DO_LEAVE:
+        leave(statement);
+        break;
+    case DO_LAND:
+        land(statement);
+        break;
+    case DO_RESERVE:
+        reserve(statement);
+        break;
     }
 }
 
@@ -197,8 +250,12 @@ void generate_procedure(struct procedure *procedure)
     if (procedure->can_be_resumed) {
         kept_count = target_kept_registers; /* its caller may have used them */
     }
+    if (procedure->has_reserved) {
+        procedure->frame_size += 4;
+        reserved_place = -(int32_t)procedure->frame_size;
+    }
     trees_frame_size = procedure->frame_size;
-    const uint32_t whole_size = (trees_frame_size + (MOST_PLACES * 4) + 15) / 16 * 16;
+    whole_size = (trees_frame_size + (MOST_PLACES * 4) + 15) / 16 * 16;
     procedure->label_count++;
     exit_label = procedure->label_count;
 
@@ -208,6 +265,11 @@ void generate_procedure(struct procedure *procedure)
     object_define(procedure->entity->symbol, SECTION_CODE, object_code_size());
     target_start(whole_size, kept_count);
     load_parameters();
+    if (procedure->has_reserved) {
+        const struct operand total = {.kind = IN_FRAME, .number = reserved_place};
+
+        target_store_number(0, TYPE_WORD, &total);
+    }
     for (const struct statement *s = procedure->first; s; s = s->next) {
         do_statement(s);
     }
@@ -215,6 +277,9 @@ void generate_procedure(struct procedure *procedure)
         native_fail("a procedure is too complicated");
     }
     target_label(exit_label);
+    if (procedure->has_reserved) {
+        target_set_stack(whole_size, kept_count);
+    }
     target_return(whole_size, kept_count);
     target_finish();
 }

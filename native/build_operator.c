@@ -31,6 +31,36 @@ static bool operation_of(enum icode code, enum op *op)
     return false;
 }
 
+/* The processors do different things after a division by 0, and Pascal's programs must stop. */
+static struct node *check_divisor(struct node *divisor)
+{
+    if (!names_is_pascal() || (divisor->op == OP_NUMBER && divisor->value != 0)) {
+        return divisor;
+    }
+    divisor = build_load(build_keep(divisor));
+    build_jump_when(IF_EQUAL, divisor, tree_number(0), build_fault_label(FAULT_DIVISION));
+    return divisor;
+}
+
+static void operate(enum icode code, enum op op)
+{
+    const struct item b = build_pop();
+    const struct item a = build_pop();
+
+    if (build_is_set(&a) || build_is_set(&b)) {
+        build_push_set_operation(code, &a, &b);
+        return;
+    }
+    struct node *const left = build_value_of(&a);
+    struct node *right = build_value_of(&b);
+    if (code == ICODE_DIVIDE && !type_is_real(left->type) && !type_is_real(right->type)) {
+        right = check_divisor(right);
+    }
+    build_push_value(code == ICODE_DIVIDE_REAL
+                         ? tree_binary(op, tree_to_real(left), tree_to_real(right))
+                         : tree_binary(op, left, right));
+}
+
 static void negate(enum op op)
 {
     struct node *const a = build_pop_value();
@@ -43,12 +73,7 @@ bool build_operator(enum icode code)
     enum op op = OP_ADD;
 
     if (operation_of(code, &op)) {
-        struct node *const b = build_pop_value();
-        struct node *const a = build_pop_value();
-
-        build_push_value(code == ICODE_DIVIDE_REAL
-                             ? tree_binary(op, tree_to_real(a), tree_to_real(b))
-                             : tree_binary(op, a, b));
+        operate(code, op);
         return true;
     }
     switch (code) {
@@ -62,6 +87,9 @@ bool build_operator(enum icode code)
         build_push_value(tree_to_real(build_pop_value()));
         return true;
     case ICODE_TO_WORD:
+        if (names_is_pascal()) {
+            return false; /* build_pascal.c checks the size too */
+        }
         build_push_value(tree_to_word(build_pop_value()));
         return true;
     default:

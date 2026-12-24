@@ -3,6 +3,7 @@
 #include "../panos/program.h"
 
 struct library_data *library_data;
+struct library_line library_line;
 
 char *library_text(uint32_t address)
 {
@@ -145,6 +146,7 @@ uint32_t library_make_arguments(const char *text, uint32_t length, const char *n
         MOST = 64,
     };
 
+    library_line = (struct library_line){text, length};
     const address_t copy = library_allocate(name_length + length + 2);
     *list = library_allocate((MOST + 1) * 4);
     if (copy == 0 || *list == 0) {

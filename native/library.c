@@ -1,5 +1,5 @@
-/* The names of what is in the C library. */
-#include "library.h"
+/* The names of what is in the C library. Pascal's are in pascal_library.c. */
+#include "pascal_library.h"
 
 #define WORD_ENTRY(name) {#name, LIBRARY_WORD, {.word = lib_##name}},
 #define REAL_ENTRY(name) {#name, LIBRARY_REAL, {.real = lib_##name}},
@@ -28,18 +28,27 @@ static const struct library_entry entries[] = {
     {"errno", LIBRARY_DATA, {.offset = __builtin_offsetof(struct library_data, error)}},
 };
 
-const struct library_entry *library_find(const char *name)
+const struct library_entry *library_search(const struct library_entry *list, uint32_t count,
+                                           const char *name)
 {
-    for (uint32_t i = 0; i < sizeof entries / sizeof *entries; i++) {
-        const char *const own = entries[i].name;
+    for (uint32_t i = 0; i < count; i++) {
+        const char *const own = list[i].name;
         uint32_t at = 0;
 
         while (own[at] && own[at] == name[at]) {
             at++;
         }
         if (own[at] == name[at]) {
-            return &entries[i];
+            return &list[i];
         }
     }
     return 0;
+}
+
+const struct library_entry *library_find(const char *name)
+{
+    const struct library_entry *const entry =
+        library_search(entries, sizeof entries / sizeof *entries, name);
+
+    return entry ? entry : pascal_find(name);
 }

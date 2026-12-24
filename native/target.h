@@ -33,6 +33,8 @@ struct operand {
 
 void target_start(uint32_t frame_size, uint32_t kept_count);
 void target_return(uint32_t frame_size, uint32_t kept_count);
+/* Puts the end of the stack where it is after target_start. */
+void target_set_stack(uint32_t frame_size, uint32_t kept_count);
 void target_finish(void); /* gives the jumps their distances */
 
 /* ---- Words ---- */
@@ -70,6 +72,11 @@ void target_jump_if(enum condition condition, int32_t label);
 void target_make_room(uint32_t size);
 void target_store_argument(uint32_t from, uint32_t offset);
 void target_store_real_argument(uint32_t from, uint32_t offset);
+/* Moves the end of the stack down by what a register has, a multiple of 16. The register is then
+   the address of that end. */
+void target_reserve(uint32_t reg);
+/* Goes to a place in another procedure, whose frame's address is in a register. */
+void target_leave(uint32_t reg, uint32_t symbol);
 void target_call(uint32_t symbol);
 void target_call_register(uint32_t reg);
 void target_drop_room(uint32_t size);

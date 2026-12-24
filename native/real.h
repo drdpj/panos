@@ -25,5 +25,8 @@ struct real_digits {
 /* Works them out exactly, and rounds them: to some number of digits, or of digits after the
    point. */
 void real_to_digits(uint64_t bits, int32_t precision, bool after_point, struct real_digits *digits);
+/* What to do with a number that is just between two others. C takes the one whose last digit is
+   even, and Acorn's Pascal the one further from 0. */
+void real_round_halves_up(bool is_up);
 
 #endif

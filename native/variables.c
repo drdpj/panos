@@ -33,9 +33,12 @@ static void use(struct entity *entity)
 /* Whether this is where a whole variable in the frame is. */
 static bool is_variable(const struct node *address, enum type type)
 {
-    return address->op == OP_ADDRESS && address->entity->place == PLACE_FRAME &&
-           address->value == 0 && type == TYPE_WORD && address->entity->shape.type == TYPE_WORD &&
-           !address->entity->is_array;
+    const struct entity *const entity = address->entity;
+
+    return address->op == OP_ADDRESS && entity->place == PLACE_FRAME && address->value == 0 &&
+           type == entity->shape.type && !entity->is_array && !entity->is_procedure &&
+           (type == TYPE_WORD ||
+            (entity->is_in_range && (type == TYPE_BYTE || type == TYPE_SHORT)));
 }
 
 static void visit_leaf(const struct node *node)

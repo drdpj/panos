@@ -247,6 +247,13 @@ static void put_bits(struct large *number, uint64_t bits)
     }
 }
 
+static bool halves_go_up;
+
+void real_round_halves_up(bool is_up)
+{
+    halves_go_up = is_up;
+}
+
 void real_to_digits(uint64_t bits, int32_t precision, bool after_point, struct real_digits *digits)
 {
     static struct large number;
@@ -279,7 +286,7 @@ void real_to_digits(uint64_t bits, int32_t precision, bool after_point, struct r
         next = take_next_digit(&number);
     }
     rest |= !is_zero(&number, 0, FRACTION_WORDS);
-    const bool is_odd = wanted > 0 && ((digits->text[wanted - 1] - '0') & 1) != 0;
+    const bool is_odd = halves_go_up || (wanted > 0 && ((digits->text[wanted - 1] - '0') & 1) != 0);
     if (next > 5 || (next == 5 && (rest || is_odd))) {
         round_up(digits);
     }

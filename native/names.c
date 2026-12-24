@@ -1,37 +1,12 @@
-/* What a file of I-code defines: variables, procedures, labels, and the formats of records. */
-#include "names.h"
+/* What a file of I-code defines: variables, labels and the others. The formats of records are in
+   names_record.c, and more about procedures in names_procedure.c. */
 #include "icode.h"
+#include "names_private.h"
 #include "object.h"
-#include "target.h"
-
-enum {
-    MOST_TAGS = 8192,
-    MOST_FIELDS = 1024,
-    WORD = 4,
-};
-
-/* The parts of a definition. */
-enum {
-    KIND_WORD = 1,
-    KIND_REAL = 2,
-    KIND_RECORD = 4,
-    FORM_SIMPLE = 1,
-    FORM_REFERENCE = 2,
-    FORM_LABEL = 3,
-    FORM_FORMAT = 4,
-    FORM_ROUTINE = 7,
-    FORM_FUNCTION = 8,
-    FORM_ARRAY = 11,
-    SIZE_BYTE = 2,
-    SIZE_SHORT = 3,
-    SIZE_LONG = 4,
-    PLACE_MASK = 7, /* 0 is the frame, 1 is for this file only, and 3 is for others too */
-    ONLY_HERE = 1,
-    NOT_HERE = 8,
-};
 
 static struct entity *entities[MOST_TAGS];
 static struct format *formats[MOST_TAGS];
+static struct range ranges[MOST_TAGS];
 
 /* Where the next definitions go. */
 static enum {
@@ -39,12 +14,11 @@ static enum {
     IN_RECORD,
     IN_PARAMETERS,
 } where;
-static struct format *open_format;
-static struct field fields[MOST_FIELDS];
 static struct entity *last;
 static bool has_bounds;
 static int32_t first_bound;
 static int32_t last_bound;
+static bool is_pascal;
 
 void names_start(void)
 {
@@ -53,17 +27,32 @@ void names_start(void)
         formats[i] = 0;
     }
     where = IN_FILE;
-    open_format = 0;
     has_bounds = false;
+    is_pascal = false;
+    record_start();
+    procedure_start_names();
 }
 
-struct entity *names_new_entity(enum place place)
+void names_set_pascal(void)
 {
-    struct entity *const entity = native_allocate(sizeof *entity);
+    is_pascal = true;
+}
 
-    entity->place = place;
-    entity->home = -1;
-    return entity;
+bool names_is_pascal(void)
+{
+    return is_pascal;
+}
+
+void names_forget_others(void)
+{
+    for (uint32_t i = 0; i < MOST_TAGS; i++) {
+        if (!native_is_kept(entities[i])) {
+            entities[i] = 0;
+        }
+        if (!native_is_kept(formats[i])) {
+            formats[i] = 0;
+        }
+    }
 }
 
 struct entity *names_find(uint32_t tag)
@@ -84,46 +73,15 @@ struct format *names_format(uint32_t tag)
     return formats[tag];
 }
 
-/* ---- Records ---- */
-
-/* Gives the last field its place, now that its size is known. */
-static void place_field(uint32_t count)
-{
-    struct field *const field = &fields[open_format->field_count - 1];
-
-    field->offset = names_align(open_format->size, &field->shape);
-    open_format->size = field->offset + (field->shape.size * count);
-}
-
-static void define_field(const struct shape *shape, bool is_array)
-{
-    if (open_format->field_count == MOST_FIELDS) {
-        native_fail("a record has too many fields");
-        return;
-    }
-    fields[open_format->field_count] = (struct field){.shape = *shape, .is_array = is_array};
-    open_format->field_count++;
-    if (!is_array) {
-        place_field(1);
-    }
-}
-
 void names_open(void)
 {
-    where = open_format ? IN_RECORD : IN_PARAMETERS;
+    where = record_is_open() ? IN_RECORD : IN_PARAMETERS;
 }
 
 void names_close(void)
 {
     if (where == IN_RECORD) {
-        const struct shape word = {.size = WORD};
-
-        open_format->size = names_align(open_format->size, &word);
-        open_format->fields = native_allocate(sizeof(struct field) * open_format->field_count);
-        for (uint32_t i = 0; i < open_format->field_count; i++) {
-            open_format->fields[i] = fields[i];
-        }
-        open_format = 0;
+        record_finish();
     }
     where = IN_FILE;
 }
@@ -133,31 +91,23 @@ bool names_are_open(void)
     return where != IN_FILE;
 }
 
-/* ---- Variables in the frame ---- */
+/* ---- Ranges ---- */
 
-/* The frame grows down, and the parameters are above it. */
-static void place_local(struct procedure *procedure, struct entity *entity, uint32_t size)
+void names_set_range(uint32_t tag, int32_t first, int32_t last_one)
 {
-    entity->place = PLACE_FRAME;
-    if (where == IN_PARAMETERS) {
-        entity->offset = target_first_argument + (int32_t)procedure->argument_size;
-        procedure->argument_size += (size + WORD - 1) / WORD * WORD;
-    } else {
-        procedure->frame_size += (size + WORD - 1) / WORD * WORD;
-        entity->offset = -(int32_t)procedure->frame_size;
+    if (tag >= MOST_TAGS) {
+        native_fail("the program defines too much");
+        return;
     }
-    target_add_local(procedure, entity);
+    ranges[tag] = (struct range){first, last_one};
 }
 
-struct entity *names_new_local(struct procedure *procedure, enum type type)
+struct range names_range(uint32_t tag)
 {
-    struct entity *const entity = names_new_entity(PLACE_FRAME);
-
-    entity->shape = names_shape(type);
-    entity->is_brief = true;
-    place_local(procedure, entity, entity->shape.size);
-    return entity;
+    return tag < MOST_TAGS ? ranges[tag] : (struct range){0};
 }
+
+/* ---- Arrays ---- */
 
 void names_set_bounds(int32_t first, int32_t last_one)
 {
@@ -173,11 +123,10 @@ void names_set_dimension(int32_t first, int32_t last_one)
     const uint32_t count = (uint32_t)(last_one - first) + 1;
 
     if (where == IN_RECORD) {
-        fields[open_format->field_count - 1].first = first;
-        place_field(count);
+        record_set_dimension(first, count);
     } else if (owner && last && last->is_array) {
         last->first = first;
-        place_local(owner, last, last->shape.size * count);
+        names_place_local(owner, last, last->shape.size * count, false);
     } else {
         native_fail("the I-code has bounds for no array");
     }
@@ -185,32 +134,33 @@ void names_set_dimension(int32_t first, int32_t last_one)
 
 /* ---- Definitions ---- */
 
+/* The type of a whole number, by its size. A pointer has the size of what it points to. */
+static enum type type_of_word(uint32_t kind, uint32_t size)
+{
+    if (kind == KIND_TEXT || kind == KIND_BOOLEAN || kind == KIND_ENUMERATION ||
+        kind == KIND_CHARACTER || (kind == KIND_WORD && size == SIZE_BYTE)) {
+        return TYPE_BYTE;
+    }
+    return kind == KIND_WORD && size == SIZE_SHORT ? TYPE_SHORT : TYPE_WORD;
+}
+
 static struct shape read_shape(uint32_t kind, uint32_t size)
 {
-    struct shape shape = {.type = TYPE_WORD};
+    struct shape shape = {0};
 
     if (kind == KIND_REAL) {
         shape.type = size == SIZE_LONG ? TYPE_DOUBLE : TYPE_FLOAT;
     } else if (kind == KIND_RECORD) {
         shape.type = TYPE_RECORD;
         shape.format = names_format(size);
-    } else if (size == SIZE_BYTE) {
-        shape.type = TYPE_BYTE;
-    } else if (size == SIZE_SHORT) {
-        shape.type = TYPE_SHORT;
+    } else if (kind == KIND_SET) {
+        shape.type = TYPE_SET;
+    } else {
+        shape.type = type_of_word(kind, size);
     }
     shape.size = names_size_of(&shape);
     return shape;
 }
-
-struct words {
-    uint32_t tag;
-    struct icode_text name;
-    uint32_t kind;
-    uint32_t form;
-    uint32_t size;
-    uint32_t flags;
-};
 
 static struct words read_definition(void)
 {
@@ -237,16 +187,21 @@ static uint32_t find_symbol(const struct words *words)
     return object_symbol(words->name.bytes, is_shared ? words->name.length : 0);
 }
 
-static void define_procedure(struct entity *entity, const struct words *words,
-                             struct definition *definition)
+/* Pascal's main program keeps its records where the procedures inside it can find them. */
+static void define_local(struct procedure *procedure, struct entity *entity,
+                         struct definition *definition, const struct words *words)
 {
-    entity->is_procedure = true;
-    entity->place = PLACE_CODE;
-    if (words->form == FORM_ROUTINE) {
-        entity->shape = (struct shape){0};
+    const enum type type = entity->shape.type;
+
+    if (procedure->is_program && (type == TYPE_RECORD || type == TYPE_SET)) {
+        entity->owner = procedure;
+        names_move_to_data(entity);
+        return;
     }
-    entity->symbol = object_symbol(words->name.bytes, words->name.length);
-    definition->has_body = (words->flags & NOT_HERE) == 0;
+    entity->is_in_range = is_pascal;
+    names_place_local(procedure, entity, entity->is_reference ? WORD : entity->shape.size,
+                      where == IN_PARAMETERS);
+    definition->begins_as_zero = words->kind == KIND_POINTER && where != IN_PARAMETERS;
 }
 
 static void define_variable(struct entity *entity, const struct words *words,
@@ -267,7 +222,50 @@ static void define_variable(struct entity *entity, const struct words *words,
         }
         has_bounds = false;
     } else if (procedure && !entity->is_array) {
-        place_local(procedure, entity, entity->is_reference ? WORD : entity->shape.size);
+        define_local(procedure, entity, definition, words);
+    }
+}
+
+/* A procedure, or one that is a parameter of another. */
+static void define_procedure(struct entity *entity, const struct words *words,
+                             struct procedure *procedure, struct definition *definition)
+{
+    if (where != IN_PARAMETERS) {
+        definition->entity =
+            procedure_define(entities[words->tag], entity, words, procedure, definition);
+        return;
+    }
+    entity->is_procedure = true;
+    entity->is_parameter = true;
+    entity->is_forward = true; /* its own parameters come later */
+    if (words->form == FORM_ROUTINE) {
+        entity->shape = (struct shape){0};
+    }
+    names_place_local(procedure, entity, 2 * WORD, true);
+}
+
+static void define_switch(struct entity *entity)
+{
+    entity->is_label = true;
+    entity->first = first_bound;
+    entity->length = (uint32_t)(last_bound - first_bound) + 1;
+    has_bounds = false;
+}
+
+/* What isn't a format or a field. */
+static void define_name(struct entity *entity, const struct words *words,
+                        struct procedure *procedure, struct definition *definition)
+{
+    definition->entity = entity;
+    if (words->form == FORM_LABEL) {
+        entity->is_label = true;
+        entity->owner = procedure;
+    } else if (words->form == FORM_SWITCH) {
+        define_switch(entity);
+    } else if (words->form == FORM_FUNCTION || words->form == FORM_ROUTINE) {
+        define_procedure(entity, words, procedure, definition);
+    } else {
+        define_variable(entity, words, procedure, definition);
     }
 }
 
@@ -279,26 +277,28 @@ struct definition names_define(struct procedure *procedure)
     owner = procedure;
     if (words.form == FORM_FORMAT) {
         definition.is_format = true;
-        open_format = native_allocate(sizeof *open_format);
-        formats[words.tag] = open_format;
+        formats[words.tag] = native_allocate(sizeof(struct format));
+        record_begin(formats[words.tag]);
         return definition;
     }
-    const struct shape shape = read_shape(words.kind, words.size);
+    struct shape shape = read_shape(words.kind, words.size);
     if (where == IN_RECORD) {
-        define_field(&shape, words.form == FORM_ARRAY);
+        record_add_field(&shape, words.form == FORM_ARRAY);
         return definition;
+    }
+    if (is_pascal && (words.flags & BY_ADDRESS) != 0) {
+        shape = names_shape(TYPE_WORD);
     }
     struct entity *const entity = names_new_entity(PLACE_NOWHERE);
     entity->shape = shape;
-    entities[words.tag] = entity;
-    last = entity;
-    definition.entity = entity;
-    if (words.form == FORM_LABEL) {
-        entity->is_label = true;
-    } else if (words.form == FORM_FUNCTION || words.form == FORM_ROUTINE) {
-        define_procedure(entity, &words, &definition);
-    } else {
-        define_variable(entity, &words, procedure, &definition);
+    if (is_pascal && where == IN_PARAMETERS) {
+        procedure_add_parameter(&words, &shape);
+        if (!procedure_has_body()) {
+            return definition; /* only the types of its parameters matter now */
+        }
     }
+    define_name(entity, &words, procedure, &definition);
+    entities[words.tag] = definition.entity;
+    last = entity;
     return definition;
 }

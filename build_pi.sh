@@ -22,8 +22,8 @@ shared=$(ls "$here"/system/*.c "$here"/tests/*.c "$here"/panos/*.c "$here"/cpu/*
     "$here"/io/*.c "$here"/disc/*.c | grep -v /host.c)
 
 # The library for native programs can use them.
-library=$(ls "$here"/native/lib*.c)
-native=$(ls "$here"/native/*.c | grep -v -e /lib -e /x86_ -e /arm_ -e /a64_)
+library=$(ls "$here"/native/lib*.c "$here"/native/pascal_*.c)
+native=$(ls "$here"/native/*.c | grep -v -e /lib -e /pascal_ -e /x86_ -e /arm_ -e /a64_)
 
 # build BITS OTHER_BITS TARGET START FLAGS FLAGS_FOR_LIBRARY
 build() {

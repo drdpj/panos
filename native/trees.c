@@ -30,14 +30,17 @@ bool trees_operand(const struct node *node, struct operand *operand)
         *operand = (struct operand){.kind = IS_NUMBER, .number = node->value};
         return true;
     }
-    if (node->op != OP_LOAD || node->type != TYPE_WORD || node->a->op != OP_ADDRESS) {
+    if (node->op != OP_LOAD || node->a->op != OP_ADDRESS) {
         return false;
     }
     if (node->a->entity->home >= 0) {
         *operand = (struct operand){.kind = IN_REGISTER, .reg = (uint32_t)node->a->entity->home};
-    } else {
-        *operand = operand_of_entity(node->a->entity, node->a->value);
+        return true;
     }
+    if (node->type != TYPE_WORD) {
+        return false;
+    }
+    *operand = operand_of_entity(node->a->entity, node->a->value);
     return true;
 }
 

@@ -65,7 +65,7 @@ cWorld
 
 These are Acorn's own compilers. They make code for the 32016, which Panos runs with an interpreter, as it does the compilers.
 
-To make a program of your computer's own code instead, type `pc:native` first. That is only for C. See [Native code](https://github.com/drdpj/panos/blob/main/docs/native.md).
+To make a program of your computer's own code instead, type `pc:native` first. That is for C and Pascal. See [Native code](https://github.com/drdpj/panos/blob/main/docs/native.md).
 
 ## Building it yourself
 

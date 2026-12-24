@@ -1,7 +1,7 @@
 /* The C library: files, a character at a time. Each file is one of Panos's streams. A file on a
    disc has a buffer, and Panos has one too, but this one lets getc and putc in stdio.h do most of
    the work in the program. What goes to the screen doesn't wait in a buffer. */
-#include "library.h"
+#include "pascal_library.h"
 
 enum {
     BUFFER_SIZE = 512,
@@ -90,6 +90,7 @@ static bool close(struct library_file *file)
 
 void library_finish(void)
 {
+    pascal_finish();
     for (uint32_t i = 0; i < MOST_FILES; i++) {
         (void)close(&library_data->files[i]);
     }

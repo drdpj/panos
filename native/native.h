@@ -6,7 +6,7 @@
 
    The order of the work:
      icode.c                   reads the instructions of I-code
-     names.c, data.c           what is defined, and the memory for it
+     names*.c, data.c          what is defined, and the memory for it
      build.c, build_*.c        makes a list of statements for each procedure, with trees in them
      variables.c               chooses which variables are kept in registers
      generate.c                goes through the statements, and has the target make the code
@@ -30,6 +30,7 @@ enum type {
     TYPE_BYTE = 3,  /* without one */
     TYPE_FLOAT = 5, /* 32 bits */
     TYPE_DOUBLE = 6,
+    TYPE_SET = 7, /* of 256 bits. This number is ours */
     TYPE_RECORD = 8,
 };
 
@@ -39,6 +40,12 @@ static inline bool type_is_real(enum type type)
 }
 
 /* ---- What a name stands for ---- */
+
+/* A text in the I-code itself. */
+struct icode_text {
+    const uint8_t *bytes;
+    uint32_t length;
+};
 
 enum place {
     PLACE_NOWHERE,  /* only its type matters */
@@ -55,6 +62,16 @@ struct shape {
     struct format *format; /* of a record */
 };
 
+/* A parameter of a procedure, as its callers see it. */
+struct parameter {
+    struct shape shape;
+    bool is_reference; /* the address is passed */
+    bool is_procedure; /* its address is passed, and then the frame outside it */
+    struct parameter *next;
+};
+
+struct procedure;
+
 struct entity {
     enum place place;
     bool is_array;
@@ -65,9 +82,17 @@ struct entity {
     int32_t first;      /* the number of an array's first element */
     int32_t offset;     /* in the frame, the data or the code */
     uint32_t symbol;    /* its number in the object file */
+    uint32_t length;    /* the bytes that fill it, if it has a value from the start */
+    struct icode_text name;       /* of a procedure */
+    struct parameter *parameters; /* of a procedure, if the I-code is Pascal's */
+    struct procedure *owner;      /* that has it in its frame, or that it is defined in */
+    bool is_parameter;   /* a procedure that was passed. Its address and a frame are in memory */
+    bool is_forward;     /* its body comes later */
+    bool is_jumped_into; /* a label that another procedure goes to */
     /* For a variable in the frame. */
     uint32_t uses;     /* more if they are in loops */
     bool has_address;  /* so it must be in memory */
+    bool is_in_range;  /* what is stored in it always fits its type */
     bool is_brief;     /* it is set once, and used soon after, with no label between */
     int32_t first_use; /* the numbers of statements */
     int32_t last_use;
@@ -79,6 +104,7 @@ struct field {
     struct shape shape;
     bool is_array;
     int32_t first;
+    uint32_t count; /* of elements */
     uint32_t offset;
 };
 
@@ -157,7 +183,10 @@ enum statement_kind {
     DO_JUMP,    /* to label value */
     DO_JUMP_IF, /* a and b are compared */
     DO_LABEL,
-    DO_RETURN, /* with a, if there is one */
+    DO_RETURN,  /* with a, if there is one */
+    DO_LEAVE,   /* to the label that is entity, in another procedure, whose frame is at a */
+    DO_LAND,    /* that comes here */
+    DO_RESERVE, /* moves the end of the stack down by a. The result is where it is then */
 };
 
 struct argument {
@@ -182,12 +211,21 @@ struct statement {
 /* A procedure that has been read. */
 struct procedure {
     struct entity *entity;
+    uint32_t memory_used;      /* before this */
+    struct procedure *outside; /* that this one is defined in, or null */
+    struct entity *link;       /* a parameter with the address of its frame, or null */
+    struct entity *frame;      /* stands for the start of this one's own frame */
+    struct entity *main_frame; /* where the main program keeps that address, if it does */
+    bool is_program;           /* Pascal's main program */
+    bool has_parameters;       /* and all are known */
+    bool has_reserved;         /* it has DO_RESERVE */
     struct statement *first;
     struct statement *last;
     uint32_t argument_size;
     uint32_t frame_size;
     int32_t label_count;
-    bool can_be_resumed;   /* it calls setjmp, so its variables must be in memory */
+    bool can_be_resumed;   /* it calls setjmp, or has a label that others go to. So its variables
+                              must be in memory */
     struct entity *result; /* where a record that is returned is kept */
     struct entity *locals; /* linked through next_local */
 };
@@ -197,8 +235,9 @@ struct procedure {
 /* memory.c. The memory is all given back at once. */
 void native_start_memory(void);
 void *native_allocate(uint32_t size); /* it is filled with zeros */
-void native_forget_procedure(void);   /* gives back all since native_keep */
-void native_keep(void);
+uint32_t native_memory_used(void);
+void native_forget(uint32_t old_use);   /* gives back all since that much was used */
+bool native_is_kept(const void *thing); /* whether its memory hasn't been given back */
 /* Notes that something is wrong. Only the first is kept. The work goes on, without sense. */
 void native_fail(const char *message);
 const char *native_failure(void); /* null if all is well */

@@ -27,12 +27,17 @@ void target_start(uint32_t frame_size, uint32_t kept_count)
     }
 }
 
+void target_set_stack(uint32_t frame_size, uint32_t kept_count)
+{
+    const uint32_t size = frame_size + (4 * ((kept_count + 1) / 2 * 2));
+
+    arm_add_number(ARM_STACK, ARM_FRAME, -(int32_t)size);
+}
+
 void target_return(uint32_t frame_size, uint32_t kept_count)
 {
     if (kept_count != 0) {
-        const uint32_t size = frame_size + (4 * ((kept_count + 1) / 2 * 2));
-
-        arm_add_number(ARM_STACK, ARM_FRAME, -(int32_t)size);
+        target_set_stack(frame_size, kept_count);
         arm_code(ARM_ALWAYS | 0x08BD0000 | kept_bits(kept_count));
     }
     arm_code(ARM_ALWAYS | 0x01A00000 | ARM_STACK << 12 | ARM_FRAME);
@@ -131,6 +136,19 @@ void target_call_register(uint32_t reg)
 {
     arm_code(ARM_ALWAYS | 0x00800000 | ARM_BASE << 16 | ARM_SCRATCH << 12 | reg);
     arm_code(ARM_ALWAYS | 0x012FFF30 | ARM_SCRATCH);
+}
+
+void target_reserve(uint32_t reg)
+{
+    arm_code(ARM_ALWAYS | 0x00400000 | ARM_STACK << 16 | ARM_STACK << 12 | reg);
+    arm_code(ARM_ALWAYS | 0x00400000 | ARM_STACK << 16 | reg << 12 | ARM_BASE);
+}
+
+void target_leave(uint32_t reg, uint32_t symbol)
+{
+    arm_code(ARM_ALWAYS | 0x00800000 | ARM_BASE << 16 | ARM_FRAME << 12 | reg);
+    arm_code(ARM_ALWAYS | 0x0A000000);
+    object_add_change(SECTION_CODE, object_code_size() - 4, symbol, CHANGE_CALL_ARM);
 }
 
 /* Copies some units of 4 bytes or 1, with a loop. Both registers move on. */

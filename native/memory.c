@@ -8,13 +8,11 @@ enum {
 
 static uint8_t memory[MEMORY_SIZE] __attribute__((aligned(ALIGNMENT)));
 static uint32_t used;
-static uint32_t kept;
 static const char *failure;
 
 void native_start_memory(void)
 {
     used = 0;
-    kept = 0;
     failure = 0;
 }
 
@@ -23,7 +21,7 @@ void *native_allocate(uint32_t size)
     size = (size + ALIGNMENT - 1) / ALIGNMENT * ALIGNMENT;
     if (size > sizeof memory - used) {
         native_fail("the program is too large");
-        used = kept;
+        used = 0;
     }
     uint8_t *const result = memory + used;
     used += size;
@@ -33,14 +31,19 @@ void *native_allocate(uint32_t size)
     return result;
 }
 
-void native_keep(void)
+uint32_t native_memory_used(void)
 {
-    kept = used;
+    return used;
 }
 
-void native_forget_procedure(void)
+void native_forget(uint32_t old_use)
 {
-    used = kept;
+    used = old_use;
+}
+
+bool native_is_kept(const void *thing)
+{
+    return !thing || (uint32_t)((const uint8_t *)thing - memory) < used;
 }
 
 void native_fail(const char *message)

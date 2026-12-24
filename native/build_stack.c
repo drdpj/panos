@@ -58,11 +58,15 @@ void build_push_value(struct node *node)
 
 struct node *build_value_of(const struct item *item)
 {
+    if (build_is_set(item)) {
+        return build_set_address(item);
+    }
     if (item->kind == ITEM_PLACE && item->shape.type != TYPE_RECORD && !item->is_array) {
         return tree_load(item->shape.type, item->node);
     }
     if (item->kind == ITEM_PROCEDURE && item->entity) {
-        return tree_address(item->entity, 0);
+        return item->entity->is_parameter ? tree_load(TYPE_WORD, item->node)
+                                          : tree_address(item->entity, 0);
     }
     return item->node; /* for a record it is the address */
 }

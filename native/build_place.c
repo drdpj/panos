@@ -7,11 +7,12 @@ static void push_entity(struct entity *entity)
 {
     struct item item = {
         .kind = entity->is_procedure ? ITEM_PROCEDURE : ITEM_PLACE,
-        .node = tree_address(entity, 0),
+        .node = build_address_of(entity),
         .shape = entity->shape,
         .is_array = entity->is_array,
         .first = entity->first,
         .entity = entity,
+        .parameter = entity->parameters,
     };
 
     if (entity->is_reference) {
@@ -25,25 +26,33 @@ static void push_text(void)
     const struct icode_text text = icode_text();
     struct entity *const entity = data_text(text.bytes, text.length);
 
+    entity->is_array = true; /* so that its value is its address */
     push_entity(entity);
 }
 
+/* The digits can end with an @, and then there is a power of 10 with 16 bits. The length before
+   them can't be used for that, as Pascal's front end gives that of the number in the program. */
 static void push_real(void)
 {
-    struct icode_text text = icode_digits(icode_short());
+    uint32_t left = icode_short();
+    const struct icode_text start = icode_digits(0);
+    uint32_t length = 0;
     int32_t exponent = 0;
 
-    if (text.length != 0 && text.bytes[text.length - 1] == '@') {
-        exponent = (int16_t)icode_short();
-        text.length--;
+    for (; left != 0; left--) {
+        if (icode_byte() == '@') {
+            exponent = (int16_t)icode_short();
+            break;
+        }
+        length++;
     }
-    build_push_value(data_real(text.bytes, text.length, exponent));
+    build_push_value(data_real(start.bytes, length, exponent));
 }
 
 /* The size of a type. A record's is 0, and then its format. */
 static void push_size(void)
 {
-    const enum type type = (enum type)icode_byte();
+    const enum type type = names_type(icode_byte());
     const uint32_t size =
         type == TYPE_NONE ? names_format(icode_short())->size : names_shape(type).size;
 
@@ -51,6 +60,14 @@ static void push_size(void)
 }
 
 /* ---- Places ---- */
+
+/* An array's place is that of its first element. This is where the one with number 0 would be. */
+static struct node *place_of_zero(const struct item *item)
+{
+    return item->is_array ? tree_binary(OP_SUBTRACT, item->node,
+                                        tree_number(item->first * (int32_t)item->shape.size))
+                          : item->node;
+}
 
 /* Moves a place on by some elements. */
 static void add_elements(struct item *item, struct node *count)
@@ -86,7 +103,7 @@ static void find_field(void)
         return;
     }
     const struct field *const field = &format->fields[number - 1];
-    item->node = tree_binary(OP_ADD, item->node, tree_number((int32_t)field->offset));
+    item->node = tree_binary(OP_ADD, place_of_zero(item), tree_number((int32_t)field->offset));
     item->shape = field->shape;
     item->is_array = field->is_array;
     item->first = field->first;
@@ -98,7 +115,7 @@ static void follow_pointer(void)
     const struct item item = {
         .kind = ITEM_PLACE,
         .node = build_pop_value(),
-        .shape = names_shape((enum type)icode_short()),
+        .shape = names_shape(names_type(icode_short())),
     };
 
     build_push(&item);
@@ -116,7 +133,7 @@ static void take_address(void)
 {
     const struct item item = build_pop();
 
-    build_push_value(item.kind == ITEM_PROCEDURE ? build_value_of(&item) : item.node);
+    build_push_value(item.kind == ITEM_PROCEDURE ? build_value_of(&item) : place_of_zero(&item));
 }
 
 /* ---- The order of the stack ---- */
@@ -207,6 +224,7 @@ bool build_place(enum icode code)
         follow_pointer();
         return true;
     case ICODE_FORMAT:
+    case ICODE_RECORD_FORMAT:
         set_format();
         return true;
     case ICODE_ADDRESS:

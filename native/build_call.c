@@ -19,6 +19,10 @@ void build_store(const struct item *to, const struct item *from)
         native_fail("the I-code stores something in no place");
         return;
     }
+    if (build_is_set(to)) {
+        copy_record(to->node, build_set_address(from), to->shape.size);
+        return;
+    }
     if (to->shape.type == TYPE_RECORD) {
         copy_record(to->node, from->node, to->shape.size);
         return;
@@ -40,24 +44,81 @@ static void store(void)
 
 /* ---- Calling ---- */
 
-static void add_argument(void)
+/* Adds an argument to the procedure's others. "size" is that of a record, and otherwise 0. */
+static void append(struct item *procedure, struct node *value, uint32_t size)
 {
-    const struct item item = build_pop();
-    struct item *const procedure = build_top();
     struct argument *const argument = native_allocate(sizeof *argument);
 
-    if (item.kind == ITEM_PLACE && item.shape.type == TYPE_RECORD && !item.is_array) {
-        argument->value = item.node;
-        argument->size = item.shape.size;
-    } else {
-        argument->value = build_value_of(&item);
-    }
+    argument->value = value;
+    argument->size = size;
     if (procedure->last_argument) {
         procedure->last_argument->next = argument;
     } else {
         procedure->arguments = argument;
     }
     procedure->last_argument = argument;
+}
+
+/* A procedure is passed with the frame that it needs, or with 0. */
+static void add_procedure(struct item *procedure, const struct item *item)
+{
+    struct node *const link = item->entity ? build_link_for(item->entity) : 0;
+
+    append(procedure, build_value_of(item), 0);
+    append(procedure, link ? link : tree_number(0), 0);
+}
+
+/* Pascal says what type each parameter has, and what is passed must become that. */
+static void add_as_parameter(struct item *procedure, const struct parameter *parameter,
+                             const struct item *item)
+{
+    if (parameter->is_procedure) {
+        add_procedure(procedure, item);
+    } else if (parameter->is_reference) {
+        append(procedure, item->node, 0);
+    } else if (parameter->shape.type == TYPE_RECORD) {
+        append(procedure, item->node, parameter->shape.size);
+    } else if (parameter->shape.type == TYPE_SET) {
+        append(procedure, build_set_address(item), parameter->shape.size);
+    } else if (type_is_real(parameter->shape.type)) {
+        append(procedure, tree_to_real(build_value_of(item)), 0);
+    } else {
+        append(procedure, build_value_of(item), 0);
+    }
+}
+
+static void add_argument(void)
+{
+    const struct item item = build_pop();
+    struct item *const procedure = build_top();
+    const struct parameter *const parameter = procedure->parameter;
+
+    if (parameter) {
+        procedure->parameter = parameter->next;
+        add_as_parameter(procedure, parameter, &item);
+    } else if (item.kind == ITEM_PLACE && item.shape.type == TYPE_RECORD && !item.is_array) {
+        append(procedure, item.node, item.shape.size);
+    } else {
+        append(procedure, build_value_of(&item), 0);
+    }
+}
+
+/* What a call has after the arguments in the program. */
+static void add_hidden_argument(struct item *procedure)
+{
+    struct entity *const entity = procedure->entity;
+
+    if (!names_is_pascal() || !entity) {
+        return;
+    }
+    if (object_symbol_is(entity->symbol, "PASCAL_CLOSE")) {
+        append(procedure, tree_address(build_procedure()->frame, 0), 0);
+        return;
+    }
+    struct node *const link = build_link_for(entity);
+    if (link) {
+        append(procedure, link, 0);
+    }
 }
 
 /* A record that is returned is at the address in the result, but not for long. */
@@ -77,13 +138,17 @@ static void push_record_result(struct statement *statement, const struct shape *
 
 static void call(bool has_value)
 {
-    const struct item procedure = build_pop();
+    struct item procedure = build_pop();
+
+    add_hidden_argument(&procedure);
     struct statement *const statement = build_statement(DO_CALL);
     const enum type type = procedure.shape.type;
 
     statement->arguments = procedure.arguments;
-    statement->entity = procedure.entity;
-    statement->a = procedure.node;
+    if (procedure.entity && !procedure.entity->is_parameter) {
+        statement->entity = procedure.entity;
+    }
+    statement->a = build_value_of(&procedure);
     if (procedure.entity && object_symbol_is(procedure.entity->symbol, "setjmp")) {
         build_procedure()->can_be_resumed = true;
     }
@@ -173,7 +238,8 @@ bool build_call(enum icode code)
         return true;
     case ICODE_CALL:
     case ICODE_CALL_VALUE:
-        call(code == ICODE_CALL_VALUE);
+        /* In Pascal the procedure itself says whether it has a result. */
+        call(names_is_pascal() ? build_top()->shape.type != TYPE_NONE : code == ICODE_CALL_VALUE);
         return true;
     case ICODE_PROCEDURE:
         make_procedure();

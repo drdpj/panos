@@ -55,7 +55,10 @@ struct library_entry {
     } is;
 };
 
-const struct library_entry *library_find(const char *name); /* library.c */
+/* library.c */
+const struct library_entry *library_find(const char *name);
+const struct library_entry *library_search(const struct library_entry *list, uint32_t count,
+                                           const char *name);
 
 enum {
     MOST_FILES = 7,
@@ -77,6 +80,14 @@ struct library_data {
 };
 
 extern struct library_data *library_data;
+
+/* What came after the program's name in the command. */
+struct library_line {
+    const char *text;
+    uint32_t length;
+};
+
+extern struct library_line library_line;
 
 /* Each program has its own of everything that the library keeps. */
 void library_start(struct library_data *data);

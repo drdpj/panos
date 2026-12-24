@@ -1,8 +1,8 @@
-"""Compile C programs to native code in the kernel in QEMU, with Acorn's own compiler, and run them.
+"""Compile C and Pascal programs to native code in the kernel in QEMU, with Acorn's own compilers, and run them.
 
-usage: keys_native.py KERNEL OUTPUT_FOLDER
+usage: keys_native.py KERNEL OUTPUT_FOLDER [SHARE SHARES]     with 1 3, it only does the first third of the programs
 
-The programs are in tests/native/c. Beside each is what it writes when it is compiled to 32016 code instead. There is one
+The programs are in tests/native/c and pas. Beside each is what it writes when it is compiled to 32016 code instead. There is one
 disc, a FAT one, with the programs and Acorn's disc as a file.
 
 """
@@ -17,13 +17,16 @@ kernel, folder = sys.argv[1], pathlib.Path(sys.argv[2]).resolve()
 sys.path.insert(0, str(here / 'disc'))
 import blank
 
-sources = sorted((here / 'native/c').glob('*.c'))
+sources = sorted([*(here / 'native/c').glob('*.c'), *(here / 'native/pas').glob('*.pas')])
+if len(sys.argv) > 3:
+    sources = sources[int(sys.argv[3]) - 1 :: int(sys.argv[4])]
+compilers = {'.c': 'cc', '.pas': 'pascal'}
 acorn = (here.parent / 'discs/panos-1.40.dat').read_bytes()
 files = {s.name: s.read_bytes() for s in sources}
 files['forever.c'] = b'main() { int i; printf("begins\\n"); for (i = 0; ; i++) ; }\n'
 # This needs nearly the most clusters that such a disc can have.
 disc = folder / 'native.img'
-disc.write_bytes(blank.fat16_with({**files, 'panos.dat': acorn}, clusters=65000))
+disc.write_bytes(blank.fat16_with({**files, 'panos.dat': acorn}, clusters=65000, root_sectors=16))
 
 with Typist(kernel, [f'file={disc},format=raw'], words='') as t:
 
@@ -41,7 +44,7 @@ with Typist(kernel, [f'file={disc},format=raw'], words='') as t:
     for source in sources:
         name = source.stem
         obey('pc:vdu 12')
-        obey(f'cc {name}')
+        obey(f'{compilers[source.suffix]} {name}')
         obey(f'link {name} c,pas')
         obey('pc:vdu 12')
         obey(name)

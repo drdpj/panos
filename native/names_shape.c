@@ -14,11 +14,26 @@ uint32_t names_size_of(const struct shape *shape)
         return 2;
     case TYPE_DOUBLE:
         return 8;
+    case TYPE_SET:
+        return 32;
     case TYPE_RECORD:
         return shape->format->size;
     default:
         return WORD;
     }
+}
+
+enum type names_type(uint32_t code)
+{
+    enum {
+        CODE_BOOLEAN = 11,
+        CODE_SET = 12,
+    };
+
+    if (code == CODE_BOOLEAN) {
+        return TYPE_BYTE;
+    }
+    return code == CODE_SET ? TYPE_SET : (enum type)code;
 }
 
 struct shape names_shape(enum type type)

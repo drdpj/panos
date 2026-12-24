@@ -7,6 +7,7 @@
 struct constant {
     const uint8_t *bytes;
     uint32_t length;
+    bool has_length; /* a byte with it comes first */
     uint64_t real;
     uint32_t symbol;
     struct constant *next;
@@ -48,8 +49,19 @@ struct entity *data_text(const uint8_t *bytes, uint32_t length)
 
     constant->bytes = bytes;
     constant->length = length;
+    constant->has_length = true;
     result->shape = names_shape(TYPE_BYTE);
     return result;
+}
+
+/* Some words. They must stay where they are until the procedure ends. */
+struct entity *data_bits(const uint32_t *words, uint32_t count)
+{
+    struct constant *const constant = native_allocate(sizeof *constant);
+
+    constant->bytes = (const uint8_t *)words;
+    constant->length = count * 4;
+    return add_constant(constant);
 }
 
 struct node *data_real(const uint8_t *digits, uint32_t length, int32_t exponent)
@@ -80,7 +92,9 @@ static void put_constants(void)
         object_align_data(c->bytes ? 4 : 8);
         object_define(c->symbol, SECTION_DATA, object_data_size());
         if (c->bytes) {
-            object_add_data(c->length, 1);
+            if (c->has_length) {
+                object_add_data(c->length, 1);
+            }
             for (uint32_t i = 0; i < c->length; i++) {
                 object_add_data(c->bytes[i], 1);
             }
@@ -111,13 +125,24 @@ void data_set_type(enum type type)
     fill_type = type;
 }
 
+/* The bits of a constant, which can have a minus before it. */
+static uint64_t bits_of(const struct node *value)
+{
+    uint64_t sign = 0;
+
+    for (; value->op == OP_NEGATE; value = value->a) {
+        sign ^= (uint64_t)1 << 63;
+    }
+    return (value->entity ? real_of(value->entity) : real_from_word(value->value)) ^ sign;
+}
+
 static void put_value(const struct node *value, enum type type)
 {
     const struct shape shape = names_shape(type);
 
     object_align_data(shape.size < 4 ? shape.size : 4);
     if (type_is_real(type)) {
-        const uint64_t bits = value->entity ? real_of(value->entity) : real_from_word(value->value);
+        const uint64_t bits = bits_of(value);
 
         if (type == TYPE_FLOAT) {
             object_add_data(real_to_float(bits), 4);
@@ -143,6 +168,7 @@ void data_fill(const struct node *value, uint32_t count)
     }
     const uint32_t size =
         fill_type == TYPE_RECORD ? entity->shape.size : names_shape(fill_type).size;
+    entity->length += count * size;
 
     /* A large variable that is all 0 needn't be in the file. */
     if (!is_filled && value->op == OP_NUMBER && value->value == 0 && count * size >= total) {

@@ -23,19 +23,24 @@ void target_start(uint32_t frame_size, uint32_t kept_count)
 void target_return(uint32_t frame_size, uint32_t kept_count)
 {
     if (kept_count != 0) {
-        const struct operand kept = {
-            .kind = IN_FRAME,
-            .number = -(int32_t)(frame_size + (4 * kept_count)),
-        };
-
-        x86_byte(0x8D);
-        x86_operand(ESP, &kept);
+        target_set_stack(frame_size, kept_count);
     }
     for (uint32_t i = kept_count; i > 0; i--) {
         x86_byte(0x58 | x86_registers[target_work_registers + i - 1]);
     }
     x86_byte(0xC9); /* leave */
     x86_byte(0xC3); /* return */
+}
+
+void target_set_stack(uint32_t frame_size, uint32_t kept_count)
+{
+    const struct operand end = {
+        .kind = IN_FRAME,
+        .number = -(int32_t)(frame_size + (4 * kept_count)),
+    };
+
+    x86_byte(0x8D);
+    x86_operand(ESP, &end);
 }
 
 void target_finish(void)
@@ -140,6 +145,23 @@ void target_call_register(uint32_t reg)
 {
     x86_byte(0xFF);
     x86_byte(0xD0 | x86_registers[reg]);
+}
+
+void target_reserve(uint32_t reg)
+{
+    const struct operand size = {.kind = IN_REGISTER, .reg = reg};
+
+    x86_byte(0x2B); /* take it from ESP */
+    x86_operand(ESP, &size);
+    x86_move(x86_registers[reg], ESP);
+}
+
+void target_leave(uint32_t reg, uint32_t symbol)
+{
+    x86_move(EBP, x86_registers[reg]);
+    x86_byte(0xE9);
+    object_add_change(SECTION_CODE, object_code_size(), symbol, CHANGE_CALL_X86);
+    x86_word(0);
 }
 
 /* The instruction that copies many bytes has registers of its own. */
