@@ -61,7 +61,7 @@ static result_t replace(struct fat *fat, struct fat_directory *directory, struct
     if (fat_slot_is_directory(old->slot)) {
         return -FILING_ALREADY_EXISTS;
     }
-    if ((old->slot[SLOT_ATTRIBUTES] & FAT_READ_ONLY) != 0) {
+    if (fat_slot_is_locked(fat, old->slot)) {
         return -FILING_LOCKED;
     }
     result_t result = write_data(fat, data, file->length, &cluster);
@@ -168,7 +168,7 @@ result_t fat_remove(struct volume *volume, const char *path)
     if (result < 0) {
         return result;
     }
-    if ((entry.slot[SLOT_ATTRIBUTES] & FAT_READ_ONLY) != 0) {
+    if (fat_slot_is_locked(fat, entry.slot)) {
         return -FILING_LOCKED;
     }
     if (fat_slot_is_directory(entry.slot)) {

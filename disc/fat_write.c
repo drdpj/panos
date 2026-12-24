@@ -127,7 +127,7 @@ result_t fat_write(struct volume *volume, const char *path, uint32_t from, uint3
     if (fat_slot_is_directory(entry.slot)) {
         return -FILING_NOT_FOUND;
     }
-    if ((entry.slot[SLOT_ATTRIBUTES] & FAT_READ_ONLY) != 0) {
+    if (fat_slot_is_locked(fat, entry.slot)) {
         return -FILING_LOCKED;
     }
     uint32_t size = bytes_get(entry.slot + SLOT_LENGTH, 4);

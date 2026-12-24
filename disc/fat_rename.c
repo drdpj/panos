@@ -83,7 +83,7 @@ result_t fat_rename(struct volume *volume, const char *from, const char *to)
     if (result < 0) {
         return result;
     }
-    if ((old.slot[SLOT_ATTRIBUTES] & FAT_READ_ONLY) != 0) {
+    if (fat_slot_is_locked(fat, old.slot)) {
         return -FILING_LOCKED;
     }
     result = check_target(fat, to, &old, old_directory.first, &directory, name);

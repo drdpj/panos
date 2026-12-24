@@ -2,7 +2,7 @@
    stops Panos.
 
    Procedures of File, Handler, Command and Loader are here too, so that a test can replace them.
-   build.sh compiles the real ones with other names: Real_CheckName and so on. */
+   compile.py compiles the real ones with other names: Real_CheckName and so on. */
 #include "../panos/file.h"
 #include "../panos/program_private.h"
 #include "error_file.h"

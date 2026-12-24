@@ -45,7 +45,7 @@ The code is for people to read. Someone who knows C, but not the 32016 or Modula
 ## Portability
 
 - `panos/` is freestanding: no operating system and no C library, only `<stdint.h>` and `<stdbool.h>`.
-- Anything about the machine goes through `panos/machine.h`. Only `x86/` may touch hardware.
+- Anything about the machine goes through `panos/machine.h`. Only `x86/` and `pi/` may touch hardware.
 - Addresses inside Panos are `address_t`, which has 32 bits. Use `AT` to turn one into a pointer.
 
 ## Tests

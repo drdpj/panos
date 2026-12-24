@@ -32,10 +32,10 @@ Panos shows `->` when it is ready. Try these:
 | `adfs::0.$.PanosDemos.fourier` | Draws curves |
 | `.swd adfs::0.$.PanosDemos` | Goes to the directory of Acorn's demonstrations |
 | `slide` | Acorn's demonstration of the 32016. This one needs the directory above |
-| `edit Hello-c` | Opens Acorn's editor on a file |
+| `edit cWorld-c` | Opens Acorn's editor on a file, in `adfs::0.$.PanosTests`. Shift-Esc shows help. Shift-F3 and then Y leaves it |
 | `pc:dir pc:` | Lists the programs that aren't Acorn's, but part of this project |
 
-- **Names of files** end with a minus and a kind, such as `Hello-c`. To run a program, leave out `-rif`.
+- **Names of files** end with a minus and a kind, such as `cWorld-c`. To run a program, leave out `-rif`.
 - **`adfs:`** is Acorn's hard disc, which is the file `panos.dat`. What you change there is kept.
 - **`host:`** is the memory card of a Pi. In QEMU it can be a folder: add `-drive file=fat:rw:FOLDER,format=raw,if=ide` after the start command. In names there, a dot becomes a minus: `notes.txt` is `notes-txt`.
 
@@ -53,15 +53,18 @@ The layout is a UK one.
 
 ## Compiling a program
 
-The disc has Acorn's compilers for C, Pascal, FORTRAN 77 and Lisp. For C:
+The disc has Acorn's compilers for C, Pascal and FORTRAN 77, and Lisp. It also has a small program for each. This is for C:
 
 ```
-edit Hello-c
-cc Hello
-link Hello
-Hello
+.swd adfs::0.$.PanosTests
+pc:type cWorld-c
+cc cWorld
+link cWorld c,pas
+cWorld
 ```
+
+These are Acorn's own compilers. They make code for the 32016, which Panos runs with an interpreter, as it does the compilers.
 
 ## Building it yourself
 
-See the [README](README.md).
+See the [README](https://github.com/drdpj/panos#building-and-testing).

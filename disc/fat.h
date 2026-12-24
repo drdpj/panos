@@ -32,6 +32,9 @@ struct fat {
     uint32_t free_clusters; /* or FAT_UNKNOWN */
     uint32_t next_free;     /* where to begin to look for one */
 
+    /* The first cluster of a file that must stay where it is, or 0. file_disc.h says why. */
+    uint32_t kept_cluster;
+
     /* The sector of the table that was used last. */
     uint8_t table_bytes[SECTOR_SIZE];
     uint32_t table_sector; /* from the start of the table, or FAT_UNKNOWN */

@@ -20,8 +20,8 @@ struct file_disc {
     } pieces[FILE_DISC_PIECES];
 };
 
-/* Finds the file by its path, such as "$.panos/dat". Nothing may change where the file is while
-   this is in use. Returns an error if the file isn't there, or is in too many pieces. */
+/* Finds the file by its path, such as "$.panos/dat". From then on the file is locked, as nothing
+   may change where it is. Returns an error if the file isn't there, or is in too many pieces. */
 result_t file_disc_open(struct file_disc *disc, struct fat *fat, const char *path);
 
 #endif

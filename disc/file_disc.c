@@ -91,7 +91,8 @@ result_t file_disc_open(struct file_disc *disc, struct fat *fat, const char *pat
         return -FILING_NOT_FOUND;
     }
 
-    uint32_t cluster = fat_slot_cluster(entry.slot);
+    const uint32_t first = fat_slot_cluster(entry.slot);
+    uint32_t cluster = first;
     for (uint32_t done = 0; done < disc->device.sector_count; done += fat->cluster_size) {
         if (!add_cluster(disc, fat, cluster)) {
             return -FILING_MAP_FULL;
@@ -101,5 +102,6 @@ result_t file_disc_open(struct file_disc *disc, struct fat *fat, const char *pat
             return result;
         }
     }
+    fat->kept_cluster = first;
     return 0;
 }

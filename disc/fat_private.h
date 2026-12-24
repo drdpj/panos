@@ -76,6 +76,7 @@ result_t fat_cluster_clear(struct fat *fat, uint32_t cluster);
 uint32_t fat_slot_cluster(const uint8_t *slot);
 void fat_slot_set_cluster(uint8_t *slot, uint32_t cluster);
 bool fat_slot_is_directory(const uint8_t *slot);
+bool fat_slot_is_locked(const struct fat *fat, const uint8_t *slot);
 
 /* fat_name.c */
 uint8_t fat_short_check(const uint8_t *short_name);

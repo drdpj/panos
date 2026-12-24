@@ -147,6 +147,7 @@ result_t fat_open(struct fat *fat, struct block_device *device)
     uint8_t first[BOOT_SIZE];
 
     fat->volume.system = &fat_system;
+    fat->kept_cluster = 0;
     fat->device = device;
     fat->table_changed = false;
     fat->table_sector = FAT_UNKNOWN;

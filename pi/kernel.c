@@ -32,7 +32,7 @@ _Noreturn void pi_main(uint32_t registers)
     system_start(options);
 }
 
-/* The Pi can't end, so this tells whoever reads the log. tests/pi_test.py does. */
+/* The Pi can't end, so this tells whoever reads the log. test_pi.sh does. */
 void hardware_end_tests(bool passed)
 {
     static const char text[2][16] = {"TESTS FAILED\n", "TESTS PASSED\n"};

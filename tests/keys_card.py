@@ -43,6 +43,10 @@ with start() as t:
     t.type('cd adfs:$\nsave new-txt kept\nsave host:$.outside-txt too\n')
     t.type('cat new-txt\n')
     t.wait('a file in the file', t.last('-> cat new-txt', 'kept->'))
+    t.type('delete host:$.panos-dat\n')
+    t.wait(
+        'the disc that is in use', t.last_matches('.*-> delete host:.*', r'File: .*locked.*', '->')
+    )
     checks, bad = t.checks, t.bad
 
 # Everything must be on the card, and nothing else changed.

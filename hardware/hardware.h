@@ -1,6 +1,6 @@
 /* The hardware layer: all that the rest needs from a real machine. For another machine, write these
-   procedures, and code that starts it. x86/ has them for a PC, and tests/programs/run_tool.c for an
-   ordinary program. Everything about the BBC Micro is above this, in io/. The names are ours.
+   procedures, and code that starts it. x86/ has them for a PC, pi/ for the Raspberry Pi, and
+   tests/programs/run_tool.c for an ordinary program. Everything about the BBC Micro is above this, in io/. The names are ours.
 
    The machine calls some procedures too, when something happens. They are at the end. */
 #ifndef HARDWARE_H

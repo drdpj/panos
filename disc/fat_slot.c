@@ -151,3 +151,10 @@ bool fat_slot_is_directory(const uint8_t *slot)
 {
     return (slot[SLOT_ATTRIBUTES] & FAT_DIRECTORY) != 0;
 }
+
+/* Whether a file can't be changed or moved: it says so itself, or it is in use as a disc. */
+bool fat_slot_is_locked(const struct fat *fat, const uint8_t *slot)
+{
+    return (slot[SLOT_ATTRIBUTES] & FAT_READ_ONLY) != 0 ||
+           (fat->kept_cluster != 0 && fat_slot_cluster(slot) == fat->kept_cluster);
+}

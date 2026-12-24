@@ -20,7 +20,7 @@ jobs:
     name: Lint
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: pipx install clang-format==23.1.8 && pipx install clang-tidy==23.1.8 && pipx install ruff==0.17.8
       - run: sh lint.sh --check
 
@@ -28,7 +28,7 @@ jobs:
     name: Build
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: sudo apt-get update -q && sudo apt-get install -qy clang lld llvm
       - name: Build for x86
         run: sh build.sh out/x86 build
@@ -40,13 +40,13 @@ jobs:
         run: |
           sh release/package.sh out/x86 out/pi out/release
           tar -czf built.tar.gz --exclude='*.o' --exclude='*.d' --exclude='*.command' --exclude=release out
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: built
           path: built.tar.gz
           compression-level: 0
           retention-days: 3
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release
           path: out/release/*.zip
@@ -58,8 +58,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: built
       - run: tar -xzf built.tar.gz
@@ -76,8 +76,8 @@ jobs:
       matrix:
         machine: [raspi0, raspi2b, raspi3b]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: built
       - run: tar -xzf built.tar.gz
