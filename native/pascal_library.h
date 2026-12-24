@@ -84,6 +84,11 @@ const struct library_entry *pascal_find(const char *name);
     X("native set common", set_common) X("native set remove", set_remove) \
     X("native set within", set_within)
 
+#define PANOS_WORDS(X) \
+    X("FINDINPUT", find_input) X("FINDOUTPUT", find_output) X("CLOSESTREAM", close_stream) \
+    X("SREADBYTE", read_byte) X("SWRITEBYTE", write_byte) X("TIME", time) \
+    X("XOSBYTE", os_byte) X("OSWORD", os_word)
+
 #define PASCAL_REALS(X) \
     X("PASCAL_READR", read_real) X("MD_LN", ln) X("MD_SQRT", sqrt)
 /* clang-format on */
@@ -92,6 +97,7 @@ const struct library_entry *pascal_find(const char *name);
 #define DECLARE_PASCAL_REAL(name, function) double pascal_##function(const uint32_t *arguments);
 
 PASCAL_WORDS(DECLARE_PASCAL_WORD)
+PANOS_WORDS(DECLARE_PASCAL_WORD)
 PASCAL_REALS(DECLARE_PASCAL_REAL)
 
 #endif

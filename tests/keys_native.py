@@ -24,6 +24,19 @@ compilers = {'.c': 'cc', '.pas': 'pascal'}
 acorn = (here.parent / 'discs/panos-1.40.dat').read_bytes()
 files = {s.name: s.read_bytes() for s in sources}
 files['forever.c'] = b'main() { int i; printf("begins\\n"); for (i = 0; ; i++) ; }\n'
+files['shelf.pas'] = b"""module shelf;
+type name = packed array [1..4] of char;
+static total: integer; static step: integer := 3;
+import function FindOutput(n: name; size: integer): integer;
+import function SWriteByte(s, b: integer): integer;
+export function add(n: integer): integer; begin total := total + n * step; add := total end;
+export procedure put(c: char); var s, r: integer; begin s := FindOutput('vdu:', 4); r := SWriteByte(s, ord(c)) end;
+end.
+"""
+files['user.pas'] = b"""program user(output);
+import function add(n: integer): integer; import procedure put(c: char);
+begin writeln(add(2), ' ', add(5)); put('o'); put('k'); writeln end.
+"""
 # This needs nearly the most clusters that such a disc can have.
 disc = folder / 'native.img'
 disc.write_bytes(blank.fat16_with({**files, 'panos.dat': acorn}, clusters=65000, root_sectors=16))
@@ -55,6 +68,14 @@ with Typist(kernel, [f'file={disc},format=raw'], words='') as t:
             lambda: found == [w.rstrip() for w in wanted if w.strip()],
             0.1,
         )
+    # A program and a module, with a procedure of Panos.
+    obey('pc:vdu 12')
+    obey('pascal shelf -extend')
+    obey('pascal user -extend')
+    obey('link user,shelf pas')
+    obey('pc:vdu 12')
+    obey('user')
+    t.wait('a module', t.last('6 21', 'ok', '->'))
     # Escape must stop a program that asks Panos for nothing.
     obey('pc:vdu 12')
     obey('cc forever')

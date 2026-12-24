@@ -7,7 +7,7 @@
 const struct library_entry *pascal_find(const char *name)
 {
     static const struct library_entry entries[] = {
-        PASCAL_WORDS(WORD_ENTRY) PASCAL_REALS(REAL_ENTRY)
+        PASCAL_WORDS(WORD_ENTRY) PANOS_WORDS(WORD_ENTRY) PASCAL_REALS(REAL_ENTRY)
         /* These are the same as in C. */
         {"MD_ATAN", LIBRARY_REAL, {.real = lib_atan}},
         {"MD_COS", LIBRARY_REAL, {.real = lib_cos}},

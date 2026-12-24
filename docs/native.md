@@ -12,7 +12,17 @@ pc:native off              they make 32016 programs again
 
 `link` can have Acorn's libraries after the file's name, as in `link hello c,pas`, but they aren't used. The program is in `hello-rif`, as before, and Panos finds and runs it in the same way. It can only run on the kind of processor that it was made for.
 
-A program can be made of several files, but Pascal's compiler only makes whole programs.
+A program can be made of several files. For Pascal those are modules, which need `pascal -extend`.
+
+Acorn's own demonstrations work from their original source, in `PanosDemos` on the disc: the sieves `cerat` and `perat`, and the clock by Tim Hartley from 1985, with his graphics library `glib`:
+
+```
+.swd adfs::0.$.PanosDemos
+pascal glib -extend
+pascal clock -extend
+link clock,glib pas
+clock
+```
 
 ## How it works
 
@@ -113,9 +123,9 @@ In Pascal:
 ## Not right, or not here
 
 - **The front end's faults are still there**, as it is Acorn's. For example, an `unsigned short` is taken as signed in a comparison, and a cast to a smaller type does nothing. The notes on [Acorn's C compiler](https://github.com/rob-smallshire/acorn-32016-notes/blob/main/c/compiler-faults.md) list them. The front end also refuses real constants above about 1e80.
-- Programs can't call Panos's own procedures, such as `XWriteByte`. Only the libraries of C and Pascal are there.
+- C programs can't call Panos's own procedures, such as `XWriteByte`. Pascal programs can import only `FindInput`, `FindOutput`, `CloseStream`, `SReadByte`, `SWriteByte`, `Time`, `XOSByte` and `OSWord`.
 - These parts of the library are missing: `fdopen`, `open`, `read`, `write`, `lseek`, `close`, `creat`, `isatty`, `sbrk`, `ecvt`, `fcvt`, `gcvt` and `cabs`.
-- Of what `pascal -extend` allows, only `otherwise`, `size`, and names for files in `reset` and `rewrite` were tried.
+- Of what `pascal -extend` allows, only modules, `static`, `import` and `export` of procedures, `otherwise`, `size`, and names for files in `reset` and `rewrite` were tried.
 - A Pascal program can have 32 files at once. Those without a name are called `pas01-tmp` and so on while the program runs.
 - `getc` and `putc` can have 4 files besides the standard ones, as in Acorn's library.
 - `sin` and the others are right to about 15 figures, but not always to the last.

@@ -223,6 +223,8 @@ static void define_variable(struct entity *entity, const struct words *words,
         has_bounds = false;
     } else if (procedure && !entity->is_array) {
         define_local(procedure, entity, definition, words);
+    } else if (is_pascal && where == IN_FILE) {
+        names_move_to_data(entity); /* a module's variable */
     }
 }
 

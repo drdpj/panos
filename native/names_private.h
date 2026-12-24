@@ -33,6 +33,7 @@ enum {
     SIZE_LONG = 4,
     PLACE_MASK = 7, /* 0 is the frame, 1 is for this file only, and 3 is for others too */
     ONLY_HERE = 1,
+    FOR_OTHERS = 3,
     NOT_HERE = 8,
     BY_ADDRESS = 0x10, /* Pascal's var */
 };

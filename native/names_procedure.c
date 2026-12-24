@@ -37,12 +37,12 @@ bool procedure_has_body(void)
 }
 
 /* Two of Pascal's procedures can have the same name, if they are inside others. So only those that
-   aren't in this file keep theirs. */
+   are for other files, or from them, keep theirs. */
 static uint32_t symbol_of(const struct words *words)
 {
     struct icode_text name = names_take_external();
 
-    if (name.length == 0 && !names_is_pascal()) {
+    if (name.length == 0 && (!names_is_pascal() || (words->flags & PLACE_MASK) == FOR_OTHERS)) {
         name = words->name;
     }
     return object_symbol(name.bytes, name.length);
@@ -82,6 +82,23 @@ struct entity *procedure_define(struct entity *old, struct entity *entity,
     return describe(entity);
 }
 
+static bool is_called(struct icode_text name, const char *other)
+{
+    for (uint32_t i = 0; i < name.length; i++) {
+        if (name.bytes[i] != (uint8_t)other[i]) { /* this stops at the other's end too */
+            return false;
+        }
+    }
+    return other[name.length] == 0;
+}
+
+/* These are Panos's own, which need the address of a text. They can't know its size. */
+static bool wants_addresses(const struct entity *procedure)
+{
+    return names_is_pascal() && !has_body &&
+           (is_called(procedure->name, "FINDINPUT") || is_called(procedure->name, "FINDOUTPUT"));
+}
+
 void procedure_add_parameter(const struct words *words, const struct shape *shape)
 {
     struct parameter *const parameter = native_allocate(sizeof *parameter);
@@ -90,7 +107,8 @@ void procedure_add_parameter(const struct words *words, const struct shape *shap
         return;
     }
     parameter->shape = *shape;
-    parameter->is_reference = words->form == FORM_REFERENCE;
+    parameter->is_reference =
+        words->form == FORM_REFERENCE || (shape->type == TYPE_RECORD && wants_addresses(described));
     parameter->is_procedure = words->form == FORM_ROUTINE || words->form == FORM_FUNCTION;
     if (last_parameter) {
         last_parameter->next = parameter;

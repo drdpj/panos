@@ -131,7 +131,7 @@ void pascal_close_file(struct pascal_file *file)
     if (file->mode == MODE_CLOSED || file->is_standard) {
         return;
     }
-    if (file->mode == MODE_WRITING && file->is_text && file->is_in_line) {
+    if (file->mode == MODE_WRITING && file->is_text && file->is_in_line && !file->is_console) {
         pascal_put_character(file, '\n'); /* every line of a text has an end */
     }
     file->mode = MODE_CLOSED;

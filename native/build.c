@@ -183,7 +183,8 @@ static void set_bounds(bool is_dimension)
 
 static void fill(void)
 {
-    const struct node *const value = build_pop_value();
+    /* Pascal's static variables can begin without a value. */
+    const struct node *const value = build_stack_is_empty() ? tree_number(0) : build_pop_value();
 
     data_fill(value, icode_short());
 }
