@@ -3,6 +3,7 @@
 
 uint8_t *Machine_Base;
 uintptr_t pi_registers;
+uintptr_t pi_shared = SHARED_MEMORY;
 #ifdef __aarch64__
 const char hardware_name[] = "Raspberry Pi (AArch64)";
 #else

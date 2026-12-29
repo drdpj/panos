@@ -34,7 +34,8 @@ build() {
     CC=${CLANG:-clang} "${PYTHON:-python3}" "$here/compile.py" "$folder" "$warnings $kernel_flags $6" $library
     "${CLANG:-clang}" $5 -c "$here/pi/boot$1.S" -o "$folder/boot.o"
     "${CLANG:-clang}" $5 -c "$here/native/$3_start.S" -o "$folder/start.o"
-    objects="$folder/boot.o $folder/start.o"
+    "${CLANG:-clang}" $5 -c "$here/pi/support$1.S" -o "$folder/support.o"
+    objects="$folder/boot.o $folder/start.o $folder/support.o"
     for source in $sources $library; do
         objects="$objects $folder/${source##*/}.o"
     done

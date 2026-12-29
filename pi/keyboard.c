@@ -47,8 +47,7 @@ static const char shifted[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ!\"`$%^&*()"
                               "\r\033\177\t _+{}~~:@\0<>?";
 static const char pad[] = "/*-+\r1234567890.";
 
-static const struct usb_device *keyboard;
-static uint32_t keyboard_interface;
+static const struct usb_input *keyboard; /* or null */
 static bool capitals;
 
 /* ---- Keys ---- */
@@ -114,11 +113,11 @@ static bool get_report(uint8_t *report)
         .type = USB_TO_US | USB_OF_CLASS | USB_ABOUT_INTERFACE,
         .request = 1,
         .value = 0x100,
-        .index = (uint16_t)keyboard_interface,
+        .index = (uint16_t)keyboard->interface,
         .length = REPORT_SIZE,
     };
 
-    return usb_control(keyboard, &request, report);
+    return usb_control(keyboard->device, &request, report);
 }
 
 /* Presses the keys that are down now but weren't before. The last of them repeats while it is
@@ -165,17 +164,23 @@ void keyboard_start(void)
     enum {
         SET_IDLE = 0x0A,
         SET_PROTOCOL = 0x0B,
+        MOST_INPUTS = 8,
     };
+
+    static struct usb_input inputs[MOST_INPUTS];
     struct usb_request request = {
         .type = USB_OF_CLASS | USB_ABOUT_INTERFACE,
         .request = SET_PROTOCOL,
     };
 
-    keyboard = usb_find_keyboard(&keyboard_interface);
+    const uint32_t count = usb_find_inputs(inputs, MOST_INPUTS);
+    for (uint32_t i = 0; i < count && !keyboard; i++) {
+        keyboard = inputs[i].protocol == USB_KEYBOARD ? &inputs[i] : 0;
+    }
     if (keyboard) {
-        request.index = (uint16_t)keyboard_interface;
-        (void)usb_control(keyboard, &request, 0);
+        request.index = (uint16_t)keyboard->interface;
+        (void)usb_control(keyboard->device, &request, 0);
         request.request = SET_IDLE;
-        (void)usb_control(keyboard, &request, 0);
+        (void)usb_control(keyboard->device, &request, 0);
     }
 }

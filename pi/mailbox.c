@@ -36,7 +36,7 @@ enum {
 /* Sends a message, which is in memory that isn't cached, and waits for its answer. */
 static bool send(const volatile uint32_t *message)
 {
-    const uint32_t letter = ((uint32_t)(uintptr_t)message | BUS_MEMORY) | QUESTIONS;
+    const uint32_t letter = pi_bus((uintptr_t)message) | QUESTIONS;
 
     if (!timer_wait(MAILBOX_WRITE_STATUS, IS_FULL, false, LONGEST_WAIT)) {
         return false;
@@ -61,7 +61,7 @@ bool mailbox_is_busy(void)
 /* Puts a question in the message, and gets the answer from it. */
 static bool ask(uint32_t what, uint32_t *words, uint32_t count)
 {
-    volatile uint32_t *const message = (volatile uint32_t *)(uintptr_t)SHARED_MAILBOX;
+    volatile uint32_t *const message = (volatile uint32_t *)(pi_shared + SHARED_MAILBOX);
 
     if (count > MOST_WORDS) {
         return false;

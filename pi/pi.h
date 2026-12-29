@@ -5,6 +5,7 @@
 
 #include "../hardware/hardware.h"
 #include "../panos/machine.h"
+#include "frame.h"
 
 /* ---- Memory ---- */
 
@@ -13,13 +14,23 @@ enum {
     PANOS_MEMORY = 0x4000000,  /* the 16 MB from Machine_Base */
     SHARED_MEMORY = 0x5000000, /* what the processor and other chips both use. It isn't cached */
     SHARED_SIZE = 0x200000,
-    SHARED_MAILBOX = SHARED_MEMORY, /* a part of it for each file that needs one */
-    SHARED_USB = SHARED_MEMORY + 0x1000,
+    SHARED_MAILBOX = 0, /* a part of it for each file that needs one, from pi_shared */
+    SHARED_USB = 0x1000,
     MEMORY_BLOCK = 0x200000, /* the caches are set for as much as this at a time */
 };
 
+/* SHARED_MEMORY, as the processor sees it. */
+extern uintptr_t pi_shared;
+
 /* The other chips see all memory from here, past the graphics chip's cache. */
 static const uint32_t BUS_MEMORY = 0xC0000000u;
+
+/* The address that the other chips have for something in the shared memory. A kernel can have its
+   memory from C0000000 up too, and then this changes nothing. */
+static inline uint32_t pi_bus(uintptr_t address)
+{
+    return (uint32_t)address | BUS_MEMORY;
+}
 
 /* The registers of the Pi's chip begin here. It is one of two places. */
 extern uintptr_t pi_registers;
@@ -64,37 +75,6 @@ static inline void pi_write(uint32_t offset, uint32_t value)
 
 /* ---- The processor ---- */
 
-#ifdef __aarch64__
-enum {
-    REGISTER_COUNT = 31,
-};
-#else
-enum {
-    REGISTER_COUNT = 14, /* the 14th is LR. SP comes from where the frame is */
-};
-#endif
-
-/* What boot32.S or boot64.S puts on the stack for an interrupt. If this is changed, the program
-   that was interrupted goes on with the changes. */
-struct interrupt_frame {
-    uintptr_t r[REGISTER_COUNT];
-    uintptr_t pc;
-    uintptr_t flags;
-#ifdef __aarch64__
-    uintptr_t unused; /* the stack must be a multiple of 16 */
-#endif
-};
-
-/* Why the processor stopped. The boot files give these numbers. */
-enum exception {
-    EXCEPTION_ILLEGAL = 1,
-    EXCEPTION_CALL = 2,
-    EXCEPTION_CODE = 3, /* it couldn't get an instruction */
-    EXCEPTION_DATA = 4,
-    EXCEPTION_INTERRUPT = 5,
-    EXCEPTION_OTHER = 6,
-};
-
 /* memory32.c or memory64.c */
 void memory_start(uint32_t registers);
 /* Stops the caching of some memory, which is made a number of whole blocks. */
@@ -126,7 +106,8 @@ void picture_tick(void); /* picture.c */
 
 /* serial.c */
 void serial_start(void);
-void serial_tick(void);
+void serial_tick(void);    /* serial_type.c */
+uint8_t serial_take(void); /* a character that has arrived, or 0 */
 
 /* pins.c */
 enum {

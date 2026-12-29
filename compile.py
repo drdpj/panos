@@ -44,11 +44,11 @@ def is_current(command, thing):
         return False
 
 
-def compile_one(folder, flags, source):
+def compile_one(folder, flags, source, compiler=None):
     """Returns whether it worked. The compiler writes its own messages."""
     thing = folder / f'{source.name}.o'
     command = [
-        os.environ.get('CC', 'gcc'),
+        compiler or os.environ.get('CC', 'gcc'),
         *flags,
         *renaming(source),
         '-MMD',

@@ -1,9 +1,8 @@
 /* The Pi's two serial ports.
 
    The first is on pins 8 and 10 of the row of 40, at 115,200 bits a second. It has a copy of what
-   is written to the screen, and what arrives there is typed, so that a Pi needs no screen or
-   keyboard. The second is "rs423:". A real Pi has no pins left for it, but QEMU has both. */
-#include "../io/io_keyboard.h"
+   is written to the screen, and serial_type.c types what arrives there. The second is "rs423:". A
+   real Pi has no pins left for it, but QEMU has both. */
 #include "pi.h"
 
 /* The first port. */
@@ -81,47 +80,10 @@ void hardware_log(uint8_t c)
     last = c;
 }
 
-/* ---- Typing ---- */
-
 /* Takes a character that has arrived at the first port, or returns 0. */
-static uint8_t take(void)
+uint8_t serial_take(void)
 {
     return (pi_read(STATUS) & NOTHING_ARRIVED) != 0 ? 0 : (uint8_t)pi_read(DATA);
-}
-
-/* A terminal sends three characters for a cursor key: Escape, a bracket and a letter. */
-static void type_after_escape(void)
-{
-    static const uint8_t keys[] = {IO_KEY_UP, IO_KEY_DOWN, IO_KEY_RIGHT, IO_KEY_LEFT};
-
-    timer_delay(200); /* it takes 87 microseconds for the next to arrive */
-    if (take() != '[') {
-        io_type_escape();
-        return;
-    }
-    timer_delay(200);
-    const uint8_t letter = take();
-    if (letter >= 'A' && letter < 'A' + sizeof keys) {
-        io_type_function(keys[letter - 'A']);
-    }
-}
-
-void serial_tick(void)
-{
-    enum {
-        ESCAPE = 27,
-        DELETE = 127,
-    };
-
-    for (uint8_t c = take(); c != 0; c = take()) {
-        if (c == ESCAPE) {
-            type_after_escape();
-        } else if (c == '\b') {
-            io_type(DELETE, true);
-        } else {
-            io_type(c, c == '\r' || c == DELETE);
-        }
-    }
 }
 
 /* ---- For programs ---- */

@@ -21,7 +21,7 @@ Panos runs on an x86 PC and on some Raspberry Pis, both from the same source. **
 | `system/prompt.c`, `*commands.c` | The small prompt, and its commands. `prompt.c` lists them |
 | `system/clock.c`, `discs.c` | Sets the clock, and finds which kind each disc is |
 
-`panos/way_out.h` is a way to leave several procedures at once, like the C library's `setjmp` and `longjmp`. It uses the compiler's own, but Clang has none that works for AArch64, so `pi/boot64.S` has that.
+`panos/way_out.h` is a way to leave several procedures at once, like the C library's `setjmp` and `longjmp`. It uses the compiler's own, but Clang has none that works for AArch64, so `pi/support64.S` has that.
 
 ## The x86 kernel
 
@@ -58,15 +58,17 @@ They are in the folder `card`, with `config.txt` and `cmdline.txt`. The words in
 | File | Does |
 |---|---|
 | `pi/boot32.S`, `boot64.S` | Starts the processor, and has the entries for interrupts |
+| `pi/support32.S`, `support64.S` | What the compiler and `panos/way_out.h` need |
 | `pi/kernel.c` | Starts the rest |
 | `pi/memory32.c`, `memory64.c` | The tables that say what kind of memory is where. Without them the processor doesn't use its caches, and is very slow |
 | `pi/mailbox.c` | Asks the graphics chip for things. It looks after the screen, the clocks and the power |
 | `pi/picture.c` | A picture with 256 colours, as large as the screen allows |
 | `pi/text.c` | A copy of the text on the screen, for Panos and `tests/typist.py` |
 | `pi/keyboard.c` | A USB keyboard with the UK layout. The keys are as on x86. Its lights don't work |
-| `pi/usb.c`, `usb_device.c`, `usb_transfer.c` | Starts USB, goes through hubs until there is a keyboard, and moves the data |
+| `pi/usb.c`, `usb_device.c`, `usb_transfer.c` | Starts USB, goes through hubs to find keyboards and mice, and moves the data |
 | `pi/card.c` | The memory card |
 | `pi/serial.c`, `pins.c` | The two serial ports, and what the pins do |
+| `pi/serial_type.c` | Types what arrives at the first of them |
 | `pi/sound.c` | Notes on the headphone socket. The Pi Zero has none |
 | `pi/timer.c`, `exceptions.c` | The timer, interrupts, and what the processor finds wrong |
 

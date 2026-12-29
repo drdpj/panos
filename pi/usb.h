@@ -1,5 +1,5 @@
-/* USB on the Pi, as far as a keyboard needs it. usb_transfer.c talks to the controller, usb.c
-   starts it, and usb_device.c finds what is plugged in. */
+/* USB on the Pi, as far as a keyboard and a mouse need it. usb_transfer.c talks to the controller,
+   usb.c starts it, and usb_device.c finds what is plugged in. */
 #ifndef USB_H
 #define USB_H
 
@@ -51,8 +51,35 @@ bool usb_control(const struct usb_device *device, const struct usb_request *requ
 /* Starts the controller. Returns whether something is plugged in, and its speed. */
 bool usb_start(enum usb_speed *speed);
 
-/* Finds a keyboard, looking through hubs. Returns null if there is none. "interface" is the part of
-   the device that is the keyboard. */
-const struct usb_device *usb_find_keyboard(uint32_t *interface);
+/* A keyboard, a mouse, or something like them. One device can be several, as the receiver for a
+   wireless keyboard and mouse is. */
+struct usb_input {
+    const struct usb_device *device;
+    uint32_t interface;        /* which part of the device it is */
+    uint32_t protocol;         /* enum usb_protocol */
+    uint32_t description_size; /* of what says how its reports are laid out */
+    uint32_t endpoint;         /* where its reports come from */
+    uint32_t packet_size;
+    bool is_odd; /* the next packet: they take turns */
+};
+
+/* What sends the simple reports that a PC's BIOS uses says so. */
+enum usb_protocol {
+    USB_OTHER = 0,
+    USB_KEYBOARD = 1,
+    USB_MOUSE = 2,
+};
+
+enum {
+    USB_LONGEST_REPORT = 64,
+};
+
+/* Finds these, looking through hubs, and returns how many there are. They must be plugged in
+   already. */
+uint32_t usb_find_inputs(struct usb_input *inputs, uint32_t most);
+
+/* Gets the next report, if there has been a change since the last. Returns its length, or 0. "to"
+   has room for USB_LONGEST_REPORT. */
+uint32_t usb_poll(struct usb_input *input, uint8_t *to);
 
 #endif
