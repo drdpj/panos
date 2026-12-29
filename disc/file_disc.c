@@ -102,6 +102,11 @@ result_t file_disc_open(struct file_disc *disc, struct fat *fat, const char *pat
             return result;
         }
     }
-    fat->kept_cluster = first;
-    return 0;
+    for (uint32_t i = 0; i < FAT_MOST_KEPT; i++) {
+        if (fat->kept_clusters[i] == 0 || fat->kept_clusters[i] == first) {
+            fat->kept_clusters[i] = first;
+            return 0;
+        }
+    }
+    return -FILING_MAP_FULL;
 }

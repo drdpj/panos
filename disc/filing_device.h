@@ -44,6 +44,11 @@ struct filing_place {
 /* filing_device.c */
 void filing_device_add_adfs(struct volume *volume);
 void filing_device_add_host(struct volume *volume);
+/* Another system can have discs of its own kind. They are the drives of a device with this name,
+   whose files look as those of "host:" do. The device is there even if no disc is. If it is used
+   then, "look" is called first, and may find a new one. */
+void filing_device_name_own(const char *name, void (*look)(void));
+void filing_device_add_own(struct volume *volume);
 result_t filing_device_start(void);
 
 /* filing_place.c */

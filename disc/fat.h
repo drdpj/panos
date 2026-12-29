@@ -11,6 +11,10 @@
 
 #include "filing.h"
 
+enum {
+    FAT_MOST_KEPT = 2,
+};
+
 struct fat {
     struct volume volume; /* first, so that a pointer to one is a pointer to the other */
     struct block_device *device;
@@ -32,8 +36,8 @@ struct fat {
     uint32_t free_clusters; /* or FAT_UNKNOWN */
     uint32_t next_free;     /* where to begin to look for one */
 
-    /* The first cluster of a file that must stay where it is, or 0. file_disc.h says why. */
-    uint32_t kept_cluster;
+    /* The first clusters of files that must stay where they are, or 0. file_disc.h says why. */
+    uint32_t kept_clusters[FAT_MOST_KEPT];
 
     /* The sector of the table that was used last. */
     uint8_t table_bytes[SECTOR_SIZE];

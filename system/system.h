@@ -14,7 +14,7 @@ void clock_start(void);
 void discs_start(void);
 
 enum {
-    MOST_DISCS = HARDWARE_MOST_DISCS + 1, /* one can be a file on another */
+    MOST_DISCS = HARDWARE_MOST_DISCS + 3, /* some can be files on others */
 };
 
 const char *discs_kind(int number);

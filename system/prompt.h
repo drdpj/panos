@@ -12,6 +12,8 @@ struct prompt_command {
 };
 
 /* prompt.c */
+/* Adds commands that another system has. They are found before those here with the same names. */
+void prompt_add_commands(const struct prompt_command *more, uint32_t count);
 const struct prompt_command *prompt_command(uint32_t number);
 const struct prompt_command *prompt_find(const char *name, uint32_t count);
 void prompt_put(const char *s);

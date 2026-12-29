@@ -132,6 +132,15 @@ static const struct prompt_command commands[] = {
     {"nlink", command_link, true},
 };
 
+static const struct prompt_command *added;
+static uint32_t added_count;
+
+void prompt_add_commands(const struct prompt_command *more, uint32_t count)
+{
+    added = more;
+    added_count = count;
+}
+
 /* ---- The prompt ---- */
 
 static stream_t console;
@@ -160,6 +169,10 @@ void prompt_open_console(stream_t old_stream)
 /* Returns a command by its number, or null after the last one. */
 const struct prompt_command *prompt_command(uint32_t number)
 {
+    if (number < added_count) {
+        return &added[number];
+    }
+    number -= added_count;
     return number < sizeof commands / sizeof *commands ? &commands[number] : 0;
 }
 
@@ -167,10 +180,10 @@ const struct prompt_command *prompt_command(uint32_t number)
 const struct prompt_command *prompt_find(const char *name, uint32_t count)
 {
     for (uint32_t i = 0; prompt_command(i); i++) {
-        const char *found = commands[i].name;
+        const struct prompt_command *command = prompt_command(i);
 
-        if (String_EqualNoCaseCC(found, String_LengthS(found), name, count)) {
-            return &commands[i];
+        if (String_EqualNoCaseCC(command->name, String_LengthS(command->name), name, count)) {
+            return command;
         }
     }
     return 0;

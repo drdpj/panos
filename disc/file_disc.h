@@ -21,7 +21,8 @@ struct file_disc {
 };
 
 /* Finds the file by its path, such as "$.panos/dat". From then on the file is locked, as nothing
-   may change where it is. Returns an error if the file isn't there, or is in too many pieces. */
+   may change where it is. Returns an error if the file isn't there, or is in too many pieces, or
+   there are FAT_MOST_KEPT of these already. */
 result_t file_disc_open(struct file_disc *disc, struct fat *fat, const char *path);
 
 #endif
