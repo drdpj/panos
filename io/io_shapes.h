@@ -1,7 +1,6 @@
-/* The BBC Micro's own characters, written by make_shapes.py. The first are from MOS 1.20, Copyright
-   Acorn Computers Ltd. Those for MODE 7 are from RISC OS, Copyright 1996 Acorn Computers Ltd, under
-   the Apache License 2.0 (licences/Apache-2.0.txt), with : and M changed back to be as in the
-   SAA5050. */
+/* The BBC Micro's own characters, written by make_shapes.py. The first are from MOS 1.20, Copyright Acorn
+   Computers Ltd. Those for MODE 7 are from RISC OS, Copyright 1996 Acorn Computers Ltd, under the Apache License
+   2.0 (licences/Apache-2.0.txt), with : and M changed back to be as in the SAA5050. */
 #include <stdint.h>
 
 /* Characters 32 to 127, from the top. The highest bit is on the left */
