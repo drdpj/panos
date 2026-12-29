@@ -13,7 +13,8 @@ static uint8_t *put(uint8_t *to, uint32_t instruction)
 }
 
 /* Gives the address of the arguments, calls the procedure, and moves a real result to where native
-   code wants it. The address of the procedure comes after the code. */
+   code wants it. The address of the procedure comes after the code. A native program's stack is at
+   a multiple of 4, and compilers rely on 8 in the procedures here. */
 void start_make_thunk(uint8_t *to, const struct library_entry *entry)
 {
     if (entry->kind == LIBRARY_CODE) {
@@ -24,8 +25,11 @@ void start_make_thunk(uint8_t *to, const struct library_entry *entry)
     const bool is_real = entry->kind == LIBRARY_REAL;
     to = put(to, 0xE92D4010);                        /* push {r4, lr} */
     to = put(to, 0xE28D0008);                        /* add r0, sp, #8 */
-    to = put(to, 0xE59FC008);                        /* ldr r12, the last word */
+    to = put(to, 0xE1A0400D);                        /* mov r4, sp */
+    to = put(to, 0xE3CDD007);                        /* bic sp, sp, #7 */
+    to = put(to, 0xE59FC00C);                        /* ldr r12, the last word */
     to = put(to, 0xE12FFF3C);                        /* blx r12 */
+    to = put(to, 0xE1A0D004);                        /* mov sp, r4 */
     to = put(to, is_real ? 0xEC410B10 : 0xE1A00000); /* vmov d0, r0, r1, or nothing */
     to = put(to, 0xE8BD8010);                        /* pop {r4, pc} */
     (void)put(to,

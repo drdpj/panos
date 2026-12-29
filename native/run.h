@@ -126,7 +126,7 @@ void library_exit(int32_t result);
 
 /* Makes code that calls a procedure of the library. It has room for THUNK_SIZE bytes. */
 enum {
-    THUNK_SIZE = 32,
+    THUNK_SIZE = 40,
 };
 
 void start_make_thunk(uint8_t *to, const struct library_entry *entry);
