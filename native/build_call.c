@@ -238,8 +238,10 @@ bool build_call(enum icode code)
         return true;
     case ICODE_CALL:
     case ICODE_CALL_VALUE:
-        /* In Pascal the procedure itself says whether it has a result. */
-        call(names_is_pascal() ? build_top()->shape.type != TYPE_NONE : code == ICODE_CALL_VALUE);
+        /* In Pascal, and for Panos's own procedures in C, only the procedure says whether it has a
+           result. */
+        call((code == ICODE_CALL_VALUE && !names_is_pascal()) ||
+             build_top()->shape.type != TYPE_NONE);
         return true;
     case ICODE_PROCEDURE:
         make_procedure();

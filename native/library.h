@@ -17,6 +17,12 @@ enum {
 
 struct library_file *library_file(uint32_t address);
 
+/* lib_file.c */
+void library_start_files(void);
+uint32_t library_free_number(void); /* or MOST_FILES, if they are all open */
+/* Has a file begin with a stream that Panos has opened. */
+void library_set_up(uint32_t number, result_t stream, uint32_t flags);
+
 double library_root(double x);
 int32_t library_nearest(double x);
 
@@ -44,7 +50,8 @@ uint32_t output_real(uint64_t bits, char format, int32_t precision, char *text);
     X(printf) X(fputc) X(puts) X(putw) X(rand) X(realloc) X(rewind) X(rindex) X(scanf) \
     X(setbuf) X(sprintf) X(srand) X(sscanf) X(strcat) X(strcmp) X(strcpy) X(strncat) \
     X(strncmp) X(strncpy) X(system) X(tolower) X(toupper) X(ungetc) X(unlink) X(getchar) \
-    X(putchar) X(ceil) X(floor)
+    X(putchar) X(ceil) X(floor) X(open) X(close) X(creat) X(read) X(write) X(lseek) \
+    X(isatty) X(fdopen) X(clearerr) X(sbrk) X(assert) X(ecvt) X(fcvt) X(gcvt)
 
 #define LIBRARY_REALS(X) \
     X(acos) X(asin) X(atan) X(atan2) X(atof) X(cos) X(cosh) X(exp) X(fabs) X(frexp) \
@@ -56,5 +63,9 @@ uint32_t output_real(uint64_t bits, char format, int32_t precision, char *text);
 
 LIBRARY_WORDS(DECLARE_WORD)
 LIBRARY_REALS(DECLARE_REAL)
+
+DECLARE_WORD(cleanup)
+DECLARE_WORD(doprnt)
+DECLARE_WORD(doscan)
 
 #endif

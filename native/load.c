@@ -157,19 +157,33 @@ static result_t make_changes(const struct loaded *program)
 
 struct start {
     const struct loaded *program;
+    const struct program_request *request;
     uintptr_t entry;
-    uint32_t count;
-    address_t list;
 };
+
+/* Does the program use something with this name? */
+static bool uses(const struct loaded *program, const char *name)
+{
+    const struct parts *const file = &program->file;
+
+    for (uint32_t i = 0; i < file->header->symbol_count; i++) {
+        if (String_EqualCS(name, String_LengthS(name), file->names + file->symbols[i].name)) {
+            return true;
+        }
+    }
+    return false;
+}
 
 static result_t enter(const void *argument)
 {
     const struct start *const start = argument;
     const uintptr_t stack = (uintptr_t)(start->program->stack + STACK_SIZE);
 
+    library_start(start->program->library, start->request, uses(start->program, "PASCAL_INIT"));
     running_size = start->program->file.header->code_size;
     running_code = start->program->code;
-    library_exit(start_enter(start->entry, stack, start->count, start->list));
+    library_exit(start_enter(start->entry, stack, library_data->argument_count,
+                             ADDRESS_OF(library_data->arguments)));
     return 0;
 }
 
@@ -218,7 +232,7 @@ result_t native_run(result_t *ended, const void *file, uint32_t length,
     struct library_data *const caller_library = library_data;
     const uint8_t *const caller_code = running_code;
     const uint32_t caller_size = running_size;
-    struct start start = {.program = &program};
+    struct start start = {.program = &program, .request = request};
 
     (void)length;
     const result_t result = prepare(&program, file);
@@ -229,9 +243,6 @@ result_t native_run(result_t *ended, const void *file, uint32_t length,
     if (start.entry == 0) {
         return complain("The program has no main", "");
     }
-    library_start(program.library);
-    start.count = library_make_arguments(request->arguments.text, request->arguments.count,
-                                         request->name.text, request->name.count, &start.list);
     *ended = program_runner->run_protected(enter, &start);
     running_code = 0;
     library_finish();

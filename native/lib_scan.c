@@ -291,3 +291,11 @@ uint32_t lib_sscanf(const uint32_t *arguments)
 
     return scan(&input, library_text(arguments[1]), arguments + 2);
 }
+
+/* The same for scanf: a file, a format, and the address of the places. */
+uint32_t lib_doscan(const uint32_t *arguments)
+{
+    struct input input = {.file = library_file(arguments[0])};
+
+    return input.file ? scan(&input, library_text(arguments[1]), AT(arguments[2])) : 0;
+}

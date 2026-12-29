@@ -43,9 +43,19 @@ for machine in $machines; do
     done
 done
 wait
+# The programs for the native compilers are in three shares.   type_native MACHINE SHARE
+type_native() {
+    mkdir -p "$output/$1/native$2"
+    PI=$1 "${PYTHON:-python3}" "$here/tests/keys_native.py" "$(kernel_of "$1")" "$output/$1/native$2" "$2" 3 \
+        > "$output/$1/keys_native$2.txt" 2>&1 || echo "PROBLEM: $1, keys_native, share $2" >> "$output/$1/keys_native$2.txt"
+}
+
 for machine in $machines; do
-    for test in keys_console keys_command keys_programs keys_ports keys_card keys_native; do
+    for test in keys_console keys_command keys_programs keys_ports keys_card; do
         type_at "$machine" "$test" &
+    done
+    for share in 1 2 3; do
+        type_native "$machine" $share &
     done
     wait
 done

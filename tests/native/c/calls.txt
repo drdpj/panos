@@ -1,0 +1,11 @@
+goes on 1
+byte 0 1
+set 0
+get 0 7 a value
+get B0909E01
+close 0
+load 0 ok
+allocate 1000 5
+free 0
+0 16_FF
+1

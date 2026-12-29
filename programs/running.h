@@ -21,6 +21,11 @@ void running_set_stack(address_t top);
    (running_links.c) */
 void running_start(void);
 
+/* The C of a procedure of Panos, by the name that programs have for it: "FindInput", or
+   "XFindInput" for the one that signals its errors. It is given the arguments, which are words in a
+   row. Returns null if there is none. (running_links.c) */
+uint32_t (*running_find_procedure(const char *name))(const uint32_t *arguments);
+
 /* Whatever runs programs can set this. It is called now and then, between two instructions of a
    program, to deal with events. "place" says where the program is, and can be changed. */
 extern void (*running_serve_events)(struct environment *place);

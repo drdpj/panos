@@ -11,11 +11,17 @@ output=$(cd "$1" && (pwd -W 2> /dev/null || pwd))
 echo "ordinary program:"
 cat "$output/host.txt"
 
-# Ten things at once: three copies of the kernel each run a share of the tests, six are typed at,
+# A dozen things at once: three copies of the kernel each run a share of the tests, eight are typed at,
 # and the devices for files are tested here. Each part's output is shown when it has ended.
-for test in keys_console keys_files keys_command keys_programs keys_ports keys_native; do
+for test in keys_console keys_files keys_command keys_programs keys_ports; do
     "${PYTHON:-python3}" "$here/tests/$test.py" "$output/panos-x86.bin" "$output" \
         > "$output/$test.txt" 2>&1 || echo "PROBLEM: $test" >> "$output/$test.txt" &
+done
+# The programs for the native compilers are in three shares.
+for share in 1 2 3; do
+    mkdir -p "$output/native$share"
+    "${PYTHON:-python3}" "$here/tests/keys_native.py" "$output/panos-x86.bin" "$output/native$share" $share 3 \
+        > "$output/keys_native$share.txt" 2>&1 || echo "PROBLEM: keys_native, share $share" >> "$output/keys_native$share.txt" &
 done
 for test in device_test stream_test; do
     "${PYTHON:-python3}" "$here/tests/disc/$test.py" "$output/file_tool" "$output/disc_tool" \
@@ -48,9 +54,9 @@ echo "the BBC Micro's screens:"
 cat "$output/screen.txt"
 echo "typing at it in QEMU:"
 cat "$output/keys_console.txt" "$output/keys_files.txt" "$output/keys_command.txt" \
-    "$output/keys_programs.txt" "$output/keys_ports.txt" "$output/keys_native.txt"
+    "$output/keys_programs.txt" "$output/keys_ports.txt" "$output"/keys_native?.txt
 if grep -q "^PROBLEM" "$output/host.txt" "$output/kernel.txt" "$output/files.txt" "$output/keys_console.txt" \
     "$output/keys_files.txt" "$output/keys_command.txt" "$output/keys_programs.txt" \
-    "$output/keys_ports.txt" "$output/keys_native.txt" "$output/programs.txt" "$output/screen.txt"; then
+    "$output/keys_ports.txt" "$output"/keys_native?.txt "$output/programs.txt" "$output/screen.txt"; then
     exit 1
 fi

@@ -203,3 +203,16 @@ uint32_t lib_sprintf(const uint32_t *arguments)
     output.text[output.count] = 0;
     return output.count;
 }
+
+/* What printf and the others are made of in Acorn's library: a format, the address of the values,
+   and a file. */
+uint32_t lib_doprnt(const uint32_t *arguments)
+{
+    struct output output = {.file = library_file(arguments[2])};
+
+    if (!output.file) {
+        return 0;
+    }
+    output_format(&output, library_text(arguments[0]), AT(arguments[1]));
+    return output.count;
+}

@@ -37,13 +37,31 @@ Acorn's compilers have two parts. The front end reads the program, and writes a 
 | `generate.c`, `trees.c` | Go through that, and have the target make the code |
 | `x86_*.c`, `arm_*.c`, `a64_*.c` | The targets. `target.h` says what one must do |
 | `object.c`, `link.c`, `load.c` | The object files, the linker, and running a program |
-| `library.c`, `lib_*.c` | The C library, which is in the kernel |
+| `library.c`, `lib_*.c` | The C library, which is in the kernel. Programs find it by name when they are loaded |
 | `pascal_*.c` | The library for Pascal, there too |
 | `real.c` | Real numbers to and from text, exactly, without real arithmetic |
 
 A native program has Panos's addresses, with 32 bits, on every processor. So an `int` and a pointer have the same size, as programs from then expect. Escape stops it even if it never asks Panos for anything.
 
 In QEMU on a PC, `fib(30)` took 0.06 seconds and 8.4 in the interpreter, and a sieve for primes 0.6 and 7.5.
+
+## The C library
+
+It has everything that a C program can use in Acorn's library, and does the same: files by name and by number, `printf` and `scanf` and what they are made of, memory, texts, mathematics, `setjmp`, `assert`, and the digits of real numbers. It also has a few that Acorn's lacks: `index`, `rindex`, `strchr`, `strrchr`, `unlink`, `abort`, `frexp`, `ldexp`, `modf`, `hypot` and `cabs`.
+
+**Arguments.** As with Acorn's, the program's line goes to Panos with the key `ARGS/L`, and what is left becomes `argv`. So all programs obey `-input`, `-output`, `-error`, `-control`, `-help` and `-identify`:
+
+```
+count -input story-txt -output result-txt
+```
+
+**Panos's own procedures.** A C program declares one with `asm`, and then calls it. Robert Smallshire's notes on [calling Panos from C](https://github.com/rob-smallshire/acorn-32016-notes/blob/main/panos/calling-panos-from-c.md) say how: a text is two arguments, its address and its length. With `X` in front, a procedure signals its errors and doesn't return them.
+
+```c
+extern int BinaryTime() asm;
+struct { unsigned int low, high; } now;
+BinaryTime(&now);
+```
 
 ## I-code
 
@@ -107,7 +125,8 @@ A procedure inside another is given the address of the other's frame, after its 
 ## Differences from Acorn's back end
 
 - A real number that is stored in an `int` has its fraction cut off, as C says. Acorn's rounds it down, so -7.9 becomes -8.
-- `%g` writes `0.5` and `1e+06`. Acorn's writes `.5` and `1.e+06`.
+- `%g` writes `0.5` and `1e+06`. Acorn's writes `.5` and `1.e+06`. `gcvt` writes them as Acorn's does.
+- `ecvt` and the others give the right digits. Acorn's can be wrong in the last one: 99.995 to four figures is `9999`, and not `1000`.
 - These faults of Acorn's back end aren't here: a value that was used as an index is remembered after it has changed, and an array of records can get too little room. They are in [issue 24](https://github.com/rob-smallshire/acorn-32016-notes/issues/24), with others.
 
 In Pascal:
@@ -123,8 +142,9 @@ In Pascal:
 ## Not right, or not here
 
 - **The front end's faults are still there**, as it is Acorn's. For example, an `unsigned short` is taken as signed in a comparison, and a cast to a smaller type does nothing. The notes on [Acorn's C compiler](https://github.com/rob-smallshire/acorn-32016-notes/blob/main/c/compiler-faults.md) list them. The front end also refuses real constants above about 1e80.
-- C programs can't call Panos's own procedures, such as `XWriteByte`. Pascal programs can import only `FindInput`, `FindOutput`, `CloseStream`, `SReadByte`, `SWriteByte`, `Time`, `XOSByte` and `OSWord`.
-- These parts of the library are missing: `fdopen`, `open`, `read`, `write`, `lseek`, `close`, `creat`, `isatty`, `sbrk`, `ecvt`, `fcvt`, `gcvt` and `cabs`.
+- Procedures of Panos that call the program back, such as `DeclareEventHandler`, don't work for native programs.
+- Pascal programs can import only `FindInput`, `FindOutput`, `CloseStream`, `SReadByte`, `SWriteByte`, `Time`, `XOSByte` and `OSWord`.
+- On Unix each piece of memory from `sbrk` begins where the last one ended. Here it may not.
 - Of what `pascal -extend` allows, only modules, `static`, `import` and `export` of procedures, `otherwise`, `size`, and names for files in `reset` and `rewrite` were tried.
 - A Pascal program can have 32 files at once. Those without a name are called `pas01-tmp` and so on while the program runs.
 - `getc` and `putc` can have 4 files besides the standard ones, as in Acorn's library.

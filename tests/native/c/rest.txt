@@ -1,0 +1,15 @@
+fdopen 1
+97 98 99 10 
+eof 1
+eof 0
+fileno 1
+7 lines
+again
+before after
+sbrk 1 1
+1 2
+asserted
+
+Assertion failed
+
++++ Error -1

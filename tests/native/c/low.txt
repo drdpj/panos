@@ -1,0 +1,15 @@
+creat 1, write 24, close 0, again 1, open 1
+read 5, [hello]
+seek 12, read 6, [second]
+from here 15, 3 [ond]
+from end 24
+at end 0, short 4, then 0, write to a reader 1, tty 0
+tty 1 1, tty 0 1, missing -1, update 1, over 5
+24 [hello WORLD
+second line
+]
+for writing 1, w 2, r 1, 2 [HE]
+to one
+to two
+bad -1, bad close -1
+bad seek -1, creat again 1, empty 0, nothing 0, 

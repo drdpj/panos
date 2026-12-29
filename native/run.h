@@ -8,6 +8,7 @@
 #define RUN_H
 
 #include "../disc/filing.h"
+#include "../panos/io.h"
 #include "../panos/machine.h"
 #include "../panos/program_private.h"
 #include "object.h"
@@ -73,10 +74,28 @@ struct library_file {
     uint32_t number;
 };
 
-/* The library's variables that a program can see. There are new ones for each program. */
+enum {
+    MOST_ARGUMENTS = 64, /* with the program's name */
+    DIGITS_SIZE = 84,
+};
+
+/* What is behind each of a program's files. */
+struct library_stream {
+    stream_t stream;
+    bool is_open;
+    bool is_disc;
+    int32_t given_back; /* by ungetc, or NO_CHARACTER */
+};
+
+/* What the library keeps for a program, and what a program can see of it. There is a new one for
+   each program, and it begins as 0. So a program that runs another doesn't lose its files. */
 struct library_data {
     struct library_file files[MOST_FILES];
     int32_t error;
+    uint32_t argument_count;
+    address_t arguments[MOST_ARGUMENTS + 1]; /* argv. The last is always 0 */
+    char digits[DIGITS_SIZE];                /* that ecvt gives */
+    struct library_stream streams[MOST_FILES];
 };
 
 extern struct library_data *library_data;
@@ -89,11 +108,11 @@ struct library_line {
 
 extern struct library_line library_line;
 
-/* Each program has its own of everything that the library keeps. */
-void library_start(struct library_data *data);
+/* Works out the program's arguments, and opens the files that it begins with. This can end the
+   program, so that must be running. (lib_start.c) */
+void library_start(struct library_data *data, const struct program_request *request,
+                   bool is_pascal);
 void library_finish(void); /* closes the files */
-uint32_t library_make_arguments(const char *text, uint32_t length, const char *name,
-                                uint32_t name_length, address_t *list);
 
 address_t library_allocate(uint32_t size); /* 0 if there is no room */
 double library_real(const uint32_t *arguments);

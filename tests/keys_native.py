@@ -15,7 +15,9 @@ from typist import Typist
 here = pathlib.Path(__file__).parent
 kernel, folder = sys.argv[1], pathlib.Path(sys.argv[2]).resolve()
 sys.path.insert(0, str(here / 'disc'))
+sys.path.insert(0, str(here / 'native'))
 import blank
+from record import command_for
 
 sources = sorted([*(here / 'native/c').glob('*.c'), *(here / 'native/pas').glob('*.pas')])
 if len(sys.argv) > 3:
@@ -60,7 +62,7 @@ with Typist(kernel, [f'file={disc},format=raw'], words='') as t:
         obey(f'{compilers[source.suffix]} {name}')
         obey(f'link {name} c,pas')
         obey('pc:vdu 12')
-        obey(name)
+        obey(command_for(source))
         wanted = source.with_suffix('.txt').read_text().splitlines()
         found = [r for r in t.rows() if r][1:-1]
         t.wait(

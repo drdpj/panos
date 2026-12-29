@@ -150,6 +150,38 @@ void running_call_own(void)
     running_cpu.pc += SUPERVISOR_CALL_SIZE;
 }
 
+/* ---- Finding them, for native programs ---- */
+
+static link_call_t find_in(const struct link_module *module, const char *name)
+{
+    const bool signals = name[0] == 'X';
+    const uint32_t length = String_LengthS(name);
+
+    for (uint32_t i = 0; i < module->count; i++) {
+        const struct link_procedure *procedure = &module->procedures[i];
+
+        if (String_EqualCS(name, length, procedure->name)) {
+            return procedure->plain.call;
+        }
+        if (signals && String_EqualCS(name + 1, length - 1, procedure->name)) {
+            return procedure->signalling.call;
+        }
+    }
+    return 0;
+}
+
+link_call_t running_find_procedure(const char *name)
+{
+    link_call_t found = 0;
+
+    for (uint32_t i = 0; i < LINK_FILE_COUNT && !found; i++) {
+        for (uint32_t j = 0; j < files[i]->count && !found; j++) {
+            found = find_in(&files[i]->modules[j], name);
+        }
+    }
+    return found;
+}
+
 /* ---- Naming them ---- */
 
 /* Copies a text without the zero at its end, and returns the place after it. */
