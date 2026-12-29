@@ -63,6 +63,12 @@ result_t filing_open(struct volume *volume, const char *path, bool writes)
     }
     for (uint32_t i = 0; i < MOST_OPEN; i++) {
         if (!files[i].volume) {
+            const result_t result =
+                volume->system->open ? volume->system->open(volume, path, writes) : 0;
+
+            if (result < 0) {
+                return result;
+            }
             files[i].volume = volume;
             files[i].writes = writes;
             String_CopyCC(path, count, files[i].path, sizeof files[i].path);
@@ -74,7 +80,12 @@ result_t filing_open(struct volume *volume, const char *path, bool writes)
 
 result_t filing_open_close(uint32_t number)
 {
-    files[number - 1].volume = 0;
+    struct open_file *open = &files[number - 1];
+
+    if (open->volume->system->close) {
+        open->volume->system->close(open->volume, open->path, open->writes);
+    }
+    open->volume = 0;
     return 0;
 }
 

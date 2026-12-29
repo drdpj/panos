@@ -20,6 +20,7 @@ enum {
     FILING_DIRECTORY_FULL = 0xB3,
     FILING_DIRECTORY_NOT_EMPTY = 0xB4,
     FILING_OUTSIDE_FILE = 0xB7,
+    FILING_IN_USE = 0xC2, /* another machine, or another program, has it open */
     FILING_LOCKED = 0xC3,
     FILING_ALREADY_EXISTS = 0xC4,
     FILING_DISC_FULL = 0xC6,
@@ -78,6 +79,10 @@ struct filing_system {
     /* Gives a file or directory a new path, which may be in another directory. */
     result_t (*rename)(struct volume *volume, const char *from, const char *to);
     result_t (*make_directory)(struct volume *volume, const char *path);
+    /* Says that a file is open now, or that it has been closed. These are null if nobody else can
+       change the disc. */
+    result_t (*open)(struct volume *volume, const char *path, bool writes);
+    void (*close)(struct volume *volume, const char *path, bool writes);
 };
 
 struct volume {

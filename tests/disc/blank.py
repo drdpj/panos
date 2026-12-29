@@ -42,26 +42,54 @@ def fat16(clusters=5000, root_sectors=8, size=1):
 
 
 def fat16_with(files, clusters=5000, root_sectors=8, size=1):
-    """The same disc with files in its root directory. Their names can be long. The contents are bytes."""
-    disc, entries, table, next_cluster = (
-        bytearray(fat16(clusters, root_sectors, size)),
-        b'',
-        [0xFFF8, 0xFFFF],
-        2,
-    )
-    for i, (name, contents) in enumerate(files.items()):
-        short = f'FILE{i:04}   '.encode()
-        count = -(-len(contents) // (512 * size))
-        entries += long_name(name, short)
-        entries += short + b' ' + bytes(14) + struct.pack('<HI', next_cluster, len(contents))
-        table += [*range(next_cluster + 1, next_cluster + count), 0xFFFF]
-        at = (first_cluster(disc) + (next_cluster - 2) * size) * 512
+    """The same disc with files. A name can be long, and have directories in front: "Src/hello.c". The contents are bytes."""
+    disc = bytearray(fat16(clusters, root_sectors, size))
+    table = [0xFFF8, 0xFFFF]
+    start = first_cluster(disc)
+
+    def store(contents):
+        """Put something in the next clusters. Return the first, or 0 for an empty file."""
+        first, count = len(table), -(-len(contents) // (512 * size))
+        if count == 0:
+            return 0
+        table.extend([*range(first + 1, first + count), 0xFFFF])
+        at = (start + (first - 2) * size) * 512
         disc[at : at + len(contents)] = contents
-        next_cluster += count
+        return first
+
+    def entries_of(tree):
+        """The entries of a directory. What is in it is stored first, as an entry says where that is."""
+        entries = b''
+        for i, (name, contents) in enumerate(tree.items()):
+            short = f'FILE{i:04}   '.encode()
+            is_directory = isinstance(contents, dict)
+            stored = own_entries() + entries_of(contents) if is_directory else contents
+            first, length = store(stored), 0 if is_directory else len(contents)
+            entries += long_name(name, short) + short + (b'\x10' if is_directory else b' ')
+            entries += bytes(14) + struct.pack('<HI', first, length)
+        return entries
+
+    def own_entries():
+        """The two that every directory but the root begins with. Nothing here follows them."""
+        return b''.join(n.ljust(11).encode() + b'\x10' + bytes(20) for n in ('.', '..'))
+
+    entries = entries_of(tree_of(files))
     disc[512 : 512 + 2 * len(table)] = struct.pack(f'<{len(table)}H', *table)
-    at = (first_cluster(disc) - root_sectors) * 512
+    at = (start - root_sectors) * 512
     disc[at : at + len(entries)] = entries
     return bytes(disc)
+
+
+def tree_of(files):
+    """Make directories, which are dicts, from names such as "Src/hello.c"."""
+    tree = {}
+    for name, contents in files.items():
+        *directories, last = name.split('/')
+        place = tree
+        for directory in directories:
+            place = place.setdefault(directory, {})
+        place[last] = contents
+    return tree
 
 
 def first_cluster(disc):

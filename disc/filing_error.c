@@ -18,6 +18,8 @@ const char *filing_error_text(uint32_t number)
         return "Directory not empty";
     case FILING_OUTSIDE_FILE:
         return "Outside file";
+    case FILING_IN_USE:
+        return "In use elsewhere";
     case FILING_LOCKED:
         return "Locked";
     case FILING_ALREADY_EXISTS:

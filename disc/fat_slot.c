@@ -59,7 +59,8 @@ static result_t find_slot(struct fat *fat, struct fat_directory *directory, uint
     return result;
 }
 
-/* Returns 1, or 0 if the directory ends before this slot. */
+/* Returns 1, or 0 if the directory ends before this slot. The slots of a directory are read one
+   after another, so the sector is kept for the next. */
 result_t fat_slot_read(struct fat *fat, struct fat_directory *directory, uint32_t index,
                        uint8_t *slot)
 {
@@ -69,9 +70,14 @@ result_t fat_slot_read(struct fat *fat, struct fat_directory *directory, uint32_
     if (result <= 0) {
         return result;
     }
-    if (!bytes_read(fat->device, sector, index * SLOT_SIZE % SECTOR_SIZE, SLOT_SIZE, slot)) {
-        return -FILING_DISC_ERROR;
+    if (sector != fat->slot_sector) {
+        fat->slot_sector = FAT_UNKNOWN;
+        if (!fat->device->read(fat->device, sector, 1, fat->slot_bytes)) {
+            return -FILING_DISC_ERROR;
+        }
+        fat->slot_sector = sector;
     }
+    bytes_copy(slot, fat->slot_bytes + (index * SLOT_SIZE % SECTOR_SIZE), SLOT_SIZE);
     return 1;
 }
 
@@ -85,6 +91,7 @@ result_t fat_slot_write(struct fat *fat, struct fat_directory *directory, uint32
     if (result <= 0) {
         return result;
     }
+    fat->slot_sector = FAT_UNKNOWN;
     if (!bytes_write(fat->device, sector, index * SLOT_SIZE % SECTOR_SIZE, SLOT_SIZE, slot)) {
         return -FILING_DISC_ERROR;
     }
@@ -96,6 +103,7 @@ result_t fat_cluster_clear(struct fat *fat, uint32_t cluster)
 {
     static const uint8_t zeros[SECTOR_SIZE];
 
+    fat->slot_sector = FAT_UNKNOWN; /* it may be one of these, from an earlier directory */
     for (uint32_t i = 0; i < fat->cluster_size; i++) {
         if (!fat->device->write(fat->device, fat_cluster_sector(fat, cluster) + i, 1, zeros)) {
             return -FILING_DISC_ERROR;

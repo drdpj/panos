@@ -44,6 +44,8 @@ NAMES = {
     '>': 'shift-dot',
     '[': 'bracket_left',
     ']': 'bracket_right',
+    '{': 'shift-bracket_left',
+    '}': 'shift-bracket_right',
     '=': 'equal',
     '~': 'shift-backslash',
     '(': 'shift-9',

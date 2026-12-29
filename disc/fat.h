@@ -43,6 +43,10 @@ struct fat {
     uint8_t table_bytes[SECTOR_SIZE];
     uint32_t table_sector; /* from the start of the table, or FAT_UNKNOWN */
     bool table_changed;
+
+    /* The sector of a directory that was read last. */
+    uint8_t slot_bytes[SECTOR_SIZE];
+    uint32_t slot_sector; /* or FAT_UNKNOWN */
 };
 
 /* "FAT12", "FAT16" or "FAT32". */

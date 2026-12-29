@@ -153,6 +153,7 @@ result_t fat_open(struct fat *fat, struct block_device *device)
     fat->device = device;
     fat->table_changed = false;
     fat->table_sector = FAT_UNKNOWN;
+    fat->slot_sector = FAT_UNKNOWN;
     if (open_at(fat, 0)) {
         return 0;
     }
