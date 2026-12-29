@@ -53,6 +53,8 @@ uint8_t io_vdu_variable(uint32_t number); /* for OS_BYTE 160 */
 
 /* Shows what has changed since the last time. */
 void io_vdu_refresh(void);
+/* Shows no cursor, whatever programs say, for a machine that shows several of these pictures. */
+void io_vdu_hide_cursor(bool is_hidden);
 /* Waits for the next frame, unless the machine has no picture. */
 void io_vdu_wait(void);
 

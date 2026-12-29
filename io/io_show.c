@@ -168,6 +168,7 @@ static struct place cursor;          /* where it should be */
 static bool cursor_is_wanted = true; /* the program hasn't turned it off */
 static struct place shown_cursor;    /* where it is in the machine's picture */
 static bool cursor_is_shown;
+static bool cursor_is_hidden; /* the machine doesn't want any */
 
 /* Changes the lines of the machine's picture where the cursor is to their inverse, or back. */
 static void draw_cursor(void)
@@ -216,6 +217,11 @@ void show_cursor(bool on)
     hardware_show_cursor(on);
 }
 
+void io_vdu_hide_cursor(bool is_hidden)
+{
+    cursor_is_hidden = is_hidden;
+}
+
 /* ---- Time ---- */
 
 /* How long each thing takes, in ticks. The BBC Micro counts its pictures, of which there are 50 in
@@ -243,7 +249,7 @@ void io_vdu_refresh(void)
         palette_flash(now / COLOUR_TICKS % 2 != 0);
         show_lines();
     }
-    if (cursor_is_wanted && moved == 0 && now / CURSOR_TICKS % 2 == 0) {
+    if (cursor_is_wanted && !cursor_is_hidden && moved == 0 && now / CURSOR_TICKS % 2 == 0) {
         add_cursor();
     }
 }
