@@ -54,7 +54,7 @@ static bool obey_if_there(const char *name)
 }
 
 /* A name that ends with '-' has no extension, so nothing is added to it. Acorn: 1308A */
-result_t Command_Main(void)
+void Command_Begin(void)
 {
     static const char quiet[] = ".Debug null:";
 
@@ -73,5 +73,10 @@ result_t Command_Main(void)
             (void)obey_if_there("$.!Panos-");
         }
     }
+}
+
+result_t Command_Main(void)
+{
+    Command_Begin();
     return Command_InterpretCommands();
 }

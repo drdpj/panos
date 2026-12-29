@@ -32,7 +32,7 @@ Panos shows `->` when it is ready. Try these:
 | `adfs::0.$.PanosDemos.fourier` | Draws curves |
 | `.swd adfs::0.$.PanosDemos` | Goes to the directory of Acorn's demonstrations |
 | `slide` | Acorn's demonstration of the 32016. This one needs the directory above |
-| `edit cWorld-c` | Opens Acorn's editor on a file, in `adfs::0.$.PanosTests`. Shift-Esc shows help. Shift-F3 and then Y leaves it |
+| `edit cWorld-c` | Opens Acorn's editor on a file, in `adfs::0.$.PanosTests`. Shift-Esc shows help. Shift-F3, then Y and Return leave it |
 | `pc:dir pc:` | Lists the programs that aren't Acorn's, but part of this project |
 
 - **Names of files** end with a minus and a kind, such as `cWorld-c`. To run a program, leave out `-rif`.

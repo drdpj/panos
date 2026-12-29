@@ -279,6 +279,23 @@ static void clear_text(void)
     }
 }
 
+/* All of a picture is drawn after this. */
+static void begin_picture(uint8_t *picture)
+{
+    for (uint32_t i = 0; picture && i < HARDWARE_PICTURE_WIDTH * HARDWARE_PICTURE_HEIGHT; i++) {
+        picture[i] = picture_mode->is_teletext ? 0 : COLOUR_BLACK;
+    }
+    show_all();
+}
+
+void io_vdu_add_picture(void)
+{
+    uint8_t *const picture = hardware_picture();
+
+    begin_picture(picture);
+    output = picture;
+}
+
 void show_start(void)
 {
     output = hardware_picture();
@@ -286,12 +303,7 @@ void show_start(void)
     clear_text();
     show_cursor_at(0, 0);
     show_cursor(true);
-    for (uint32_t i = 0; output && i < HARDWARE_PICTURE_WIDTH * HARDWARE_PICTURE_HEIGHT; i++) {
-        output[i] = picture_mode->is_teletext ? 0 : COLOUR_BLACK;
-    }
-    for (uint32_t y = 0; y < PICTURE_HEIGHT; y++) {
-        is_changed[y] = true;
-    }
+    begin_picture(output);
     if (picture_mode->is_teletext) {
         teletext_start();
     }

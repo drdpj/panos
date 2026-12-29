@@ -24,6 +24,9 @@ void Command_Initialise(void);
    what the user types until ".quit". The name is ours. */
 result_t Command_Main(void);
 
+/* The first part of that: everything before the first prompt. */
+void Command_Begin(void);
+
 result_t Command_InterpretString(const char *line, uint32_t count);
 result_t Command_InterpretCommands(void);
 
